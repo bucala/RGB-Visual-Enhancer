@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Verzia 0.2.0" src="https://img.shields.io/badge/verzia-0.2.0-7c5cff?style=for-the-badge">
+  <img alt="Verzia 0.3.0" src="https://img.shields.io/badge/verzia-0.3.0-7c5cff?style=for-the-badge">
   <img alt="Windows | Linux" src="https://img.shields.io/badge/Windows%20%7C%20Linux-x64%20%C2%B7%20x86-22d3ee?style=for-the-badge&logo=windows11&logoColor=white">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24c8db?style=for-the-badge&logo=tauri&logoColor=white">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-Tokio-f74c00?style=for-the-badge&logo=rust&logoColor=white">
@@ -61,7 +61,17 @@
     </td>
     <td valign="top">
       <h3>🎮 Profily pre hry</h3>
-      Uložte si nastavenie ako profil a priraďte k nemu hry (<code>cs2.exe</code>…). Keď hru spustíte, profil sa zapne sám; po jej ukončení sa vráti predvolený.
+      Uložte si nastavenie ako profil a priraďte k nemu hry (<code>cs2.exe</code>…). Keď hru spustíte, profil sa zapne sám; po jej ukončení sa vráti predvolený profil alebo pôvodné osvetlenie.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🕹️ Hry s vlastným osvetlením</h3>
+      Nájde nainštalované hry (Steam, Epic, GOG, Ubisoft, EA, Xbox aj <b>vaše vlastné priečinky</b>) a ukáže, aké svetelné efekty majú: napr. policajné majáky v Mafia III alebo plynový poplach v Battlefield 1. Pri každom efekte je zdroj a animovaná ukážka.
+    </td>
+    <td valign="top">
+      <h3>🔥 Herný vzhľad</h3>
+      Farba rozhrania sa riadi skutočným svetlom vybraného zariadenia. Nákres zariadenia svieti v jeho farbách a zóny vidno na svetelnej lište.
     </td>
   </tr>
   <tr>
@@ -90,6 +100,10 @@
 
 <p align="center">
   <img src="docs/images/app-sk.png" alt="Hlavné okno aplikácie so zoznamom zariadení, výberom farby a efektmi" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/images/games.png" alt="Zoznam nájdených hier a ukážka svetelného efektu Mafia III" width="100%">
 </p>
 
 <table>
@@ -227,9 +241,22 @@ Niektoré AMD dosky potrebujú parameter jadra `acpi_enforce_resources=lax`. Blu
 1. Nafarbite klávesnicu alebo zvoľte hernú šablónu, potom **Uložiť ako profil**.
 2. Do profilu pridajte hry: napíšte názov `.exe` alebo ho vyberte zo zoznamu bežiacich programov.
 3. Zapnite **Automaticky prepínať pre hry**. Aplikácia každé 3 sekundy pozrie zoznam procesov cez Windows API (žiadne pomocné programy ani okná) a zapne profil hry, ktorá beží.
-4. Profil s hviezdičkou je **predvolený**: použije sa pri štarte a keď nebeží žiadna hra.
+4. Profil s hviezdičkou je **predvolený**: použije sa pri štarte a keď nebeží žiadna hra. Bez predvoleného profilu sa po hre vráti osvetlenie, ktoré bolo pred ňou.
 
-> ℹ️ Hry, ktoré si samy riadia svetlá cez Logitech LED SDK (napr. efekty pri streľbe), zatiaľ vyžadujú G HUB. Herné profily tejto aplikácie fungujú aj bez neho.
+### Aké svetelné efekty má hra
+
+Karta **Hry** prehľadá spúšťače Steam, Epic Games, GOG, Ubisoft Connect, EA app a Xbox. Iné umiestnenia pridáte cez **Priečinky s hrami**. Nájdené hry porovná s katalógom 42 titulov a hľadá aj knižnice na ovládanie osvetlenia priamo v priečinku hry.
+
+| Hra | Známe efekty | Zdroj |
+|---|---|---|
+| Battlefield 1 | zelené blikanie pri plynovom útoku, zvýraznený kláves masky | [PCGamesN](https://www.pcgamesn.com/logitech/logitech-spotlight-battlefield-1-gear) |
+| Mafia III | červeno-modré blikanie pri policajnej naháňačke | [Mod DB (sponzorované)](https://www.moddb.com/news/sponsored-bring-your-games-to-life-with-logitech-gear) |
+| Grand Theft Auto V | policajné majáky pri hľadaní | [GamesRadar](https://gamesradar.com/gta-5s-keyboard-makes-you-even-more-wanted) |
+| Final Fantasy XIV | Limit Break, pripravená úloha a ďalšie | [Logitech G](https://logitechg.com/en-gb/innovation/by-game-titles/final-fantasy-rgb-integration.html) |
+
+Pri každom efekte je uvedené, či o ňom hovorí výrobca, tlač alebo hráči. Kde spoľahlivý opis nie je, aplikácia to povie.
+
+> ℹ️ Tieto efekty si riadi sama hra cez softvér výrobcu (pri Logitech je to **G HUB**, ktorý musí bežať). Aplikácia ich zobrazuje, ale nenahrádza. Herné profily fungujú aj bez G HUB; ak beží, môže farby prepísať.
 
 ## 🧩 Ako to funguje
 
@@ -251,17 +278,19 @@ flowchart LR
         A3[[MSI GPU]]
         A4[[Bluetooth]]
     end
+    G[["🕹️ game-library"]]
     W & T -- invoke --> C --> M
     M --> A1 & A2 & A3 & A4
     M -- broadcast --> E -- emit --> W & T
     C <--> S
+    C --> G
     A1 -- HID++ --> H1((USB))
     A2 -- reporty 0xEC --> H2((USB))
     A3 -- NvAPI I²C --> H3((GPU))
     A4 -- GATT --> H4((BLE))
 ```
 
-Každé zariadenie obsluhuje vlastná úloha (actor). Príkazy pre jedno zariadenie idú v poradí. Rýchle zmeny farby (ťahanie výberu) sa spoja do jedného zápisu. Každá operácia má časový limit, takže zaseknuté zariadenie neblokuje ostatné. Podrobnosti sú v [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (po anglicky).
+Každé zariadenie obsluhuje vlastná úloha (actor). Príkazy pre jedno zariadenie idú v poradí. Rýchle zmeny farby (ťahanie výberu) sa spoja do jedného zápisu. Každá operácia má časový limit, takže zaseknuté zariadenie neblokuje ostatné. Podrobnosti sú v [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (po anglicky), výsledky auditu v [docs/AUDIT.md](docs/AUDIT.md).
 
 ## 🔧 Pre vývojárov
 

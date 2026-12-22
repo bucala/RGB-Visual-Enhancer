@@ -106,7 +106,7 @@ export function KeyboardEditor({ device, brush, onBrush, onSend, onSaveProfile }
     >
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span
-          className="h-7 w-7 shrink-0 rounded-lg border border-white/20"
+          className="h-7 w-7 shrink-0"
           style={{ background: rgbCss(brush) }}
           title={rgbCss(brush)}
         />
@@ -123,8 +123,9 @@ export function KeyboardEditor({ device, brush, onBrush, onSend, onSaveProfile }
               setTemplate(tpl);
               applyMap(tpl.keys());
             }}
-            className={`rounded-full border px-2.5 py-1 text-[11px] transition ${
-              template?.id === tpl.id ? "border-accent bg-accent/15 text-text" : "border-line text-muted hover:border-accent/50 hover:text-text"
+            aria-pressed={template?.id === tpl.id}
+            className={`panel panel-sm px-3 py-1 font-display text-xs transition ${
+              template?.id === tpl.id ? "panel-on panel-raised text-accent" : "panel-deep text-muted hover:text-text"
             }`}
           >
             {t(tpl.label)}
@@ -133,7 +134,7 @@ export function KeyboardEditor({ device, brush, onBrush, onSend, onSaveProfile }
         <button
           type="button"
           onClick={() => onSaveProfile(colors, template)}
-          className="ml-auto flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-110"
+          className="cut ms-auto flex items-center gap-1.5 bg-accent px-3.5 py-2 font-display text-xs font-bold text-on-accent transition hover:brightness-110"
         >
           <Save size={13} />
           {t("kb.saveProfile")}
@@ -168,7 +169,7 @@ export function KeyboardEditor({ device, brush, onBrush, onSend, onSaveProfile }
                   { kind: "swatches", colors: PRESETS, onPick: (p) => paint([k.id], p) },
                 ])
               }
-              className="absolute flex items-center justify-center rounded-[5px] border text-[clamp(7px,0.9vw,11px)] leading-none font-medium transition-[filter] hover:brightness-125"
+              className="absolute flex items-center justify-center rounded-[3px] border text-[clamp(7px,0.78vw,11px)] leading-none font-medium transition-[filter] hover:brightness-125"
               style={{
                 left: `${((k.x + 0.06) / WIDTH) * 100}%`,
                 top: `${((k.y + 0.06) / HEIGHT) * 100}%`,
@@ -177,7 +178,7 @@ export function KeyboardEditor({ device, brush, onBrush, onSend, onSaveProfile }
                 background: lit ? rgbCss(c) : "#141821",
                 borderColor: lit ? "rgba(255,255,255,.25)" : "#232937",
                 color: lit && luminance(c) > 140 ? "#0b0d12" : "#c9cfdb",
-                boxShadow: lit ? `0 0 10px ${rgbCss(c)}55` : undefined,
+                boxShadow: lit ? `0 0 12px ${rgbCss(c).replace(")", " / .55)")}` : undefined,
               }}
             >
               {k.label}
@@ -195,7 +196,7 @@ function ToolButton({ icon, label, onClick }: { icon: React.ReactNode; label: st
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-[11px] text-muted transition hover:border-accent/50 hover:text-text"
+      className="panel panel-sm panel-deep flex items-center gap-1.5 px-3 py-1.5 font-display text-xs text-muted transition hover:text-text"
     >
       {icon}
       {label}

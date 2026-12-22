@@ -9,7 +9,8 @@ use hidapi::{HidApi, HidDevice};
 use super::hidpp::{self, effect, LightingFeature, Request, Response, PARAMS_LONG};
 use super::perkey;
 use super::{
-    is_long_report_collection, is_very_long_report_collection, HIDPP_USAGE_PAGES, LOGITECH_VID,
+    is_long_report_collection, is_very_long_report_collection, usable_collection,
+    HIDPP_USAGE_PAGES, LOGITECH_VID,
 };
 use crate::controller::{DetectionReport, DeviceDetector, RgbController, RgbResult};
 use crate::drivers::hid::SharedHidApi;
@@ -17,6 +18,8 @@ use crate::types::{scale_speed, DeviceInfo, DeviceType, EffectId, Rgb, Transport
 
 const REPLY_TIMEOUT: Duration = Duration::from_millis(600);
 const PROBE_TIMEOUT: Duration = Duration::from_millis(200);
+/// Second, more patient attempt for devices that are slow to wake up.
+const PROBE_RETRY_TIMEOUT: Duration = Duration::from_millis(500);
 const RECEIVER_SLOTS: std::ops::RangeInclusive<u8> = 1..=6;
 
 /// One opened HID interface. Several controllers share it when a receiver
@@ -482,6 +485,8 @@ struct Candidate {
     very_long_path: Option<CString>,
     path_display: String,
     pid: u16,
+    interface: i32,
+    usage: (u16, u16),
     key: String,
     product: String,
     serial: Option<String>,
@@ -526,11 +531,31 @@ fn detect_blocking(
         })
         .map(|d| ((d.product_id(), d.interface_number()), d.path().to_owned()))
         .collect();
+    // Interfaces that expose the usual 20-byte collection. The rest (the
+    // G560 speakers) are reached through whatever collection they do have.
+    let with_long: HashSet<(u16, i32)> = api
+        .device_list()
+        .filter(|d| {
+            d.vendor_id() == LOGITECH_VID && is_long_report_collection(d.usage_page(), d.usage())
+        })
+        .map(|d| (d.product_id(), d.interface_number()))
+        .collect();
     for d in api.device_list() {
         if d.vendor_id() != LOGITECH_VID || !HIDPP_USAGE_PAGES.contains(&d.usage_page()) {
             continue;
         }
-        if cfg!(windows) && !is_long_report_collection(d.usage_page(), d.usage()) {
+        let interface = (d.product_id(), d.interface_number());
+        log::debug!(
+            "HID++ collection {:04x} if{} usage {:04x}:{:04x} {}",
+            interface.0,
+            interface.1,
+            d.usage_page(),
+            d.usage(),
+            d.product_string().unwrap_or("?")
+        );
+        if cfg!(windows)
+            && !usable_collection(d.usage_page(), d.usage(), with_long.contains(&interface))
+        {
             continue;
         }
         let path_display = d.path().to_string_lossy().into_owned();
@@ -550,13 +575,26 @@ fn detect_blocking(
             },
             path_display,
             pid: d.product_id(),
+            interface: d.interface_number(),
+            usage: (d.usage_page(), d.usage()),
             key,
             product: d.product_string().unwrap_or("Logitech device").to_string(),
             serial,
         });
     }
 
+    // Interfaces that already answered, so a device reached through one of
+    // several collections isn't registered twice; and those that stayed
+    // silent, so the user learns why a connected device is missing.
+    let mut answered: HashSet<(u16, i32, Option<String>)> = HashSet::new();
+    let mut silent: Vec<(u16, i32, Option<String>, String)> = Vec::new();
+
     for c in candidates.into_values() {
+        let who = (c.pid, c.interface, c.serial.clone());
+        let regular = is_long_report_collection(c.usage.0, c.usage.1);
+        if !regular && answered.contains(&who) {
+            continue;
+        }
         let prefix = format!("logitech:{LOGITECH_VID:04x}:{:04x}:{}:", c.pid, c.key);
         if known.iter().any(|k| k.starts_with(&prefix)) {
             continue;
@@ -594,18 +632,32 @@ fn detect_blocking(
 
         // Wired devices answer on 0xFF. Receivers answer 0xFF with a HID++
         // 1.0 error, so probe their pairing slots instead.
-        let indices: Vec<u8> = match channel
-            .transact_blocking(&hidpp::ping(hidpp::DEVICE_INDEX_WIRED, 0x5A), PROBE_TIMEOUT)
-        {
-            Ok(_) => vec![hidpp::DEVICE_INDEX_WIRED],
-            Err(_) => RECEIVER_SLOTS
-                .filter(|i| {
-                    channel
-                        .transact_blocking(&hidpp::ping(*i, 0x5A), PROBE_TIMEOUT)
-                        .is_ok()
-                })
-                .collect(),
+        let ping = |index: u8, wait: Duration| {
+            channel
+                .transact_blocking(&hidpp::ping(index, 0x5A), wait)
+                .is_ok()
         };
+        let mut indices: Vec<u8> = if ping(hidpp::DEVICE_INDEX_WIRED, PROBE_TIMEOUT) {
+            vec![hidpp::DEVICE_INDEX_WIRED]
+        } else {
+            RECEIVER_SLOTS.filter(|i| ping(*i, PROBE_TIMEOUT)).collect()
+        };
+        if indices.is_empty() && ping(hidpp::DEVICE_INDEX_WIRED, PROBE_RETRY_TIMEOUT) {
+            indices.push(hidpp::DEVICE_INDEX_WIRED);
+        }
+        if indices.is_empty() {
+            silent.push((
+                who.0,
+                who.1,
+                who.2,
+                format!(
+                    "{} (046d:{:04x}, interface {}, usage {:04x}:{:04x})",
+                    c.product, c.pid, c.interface, c.usage.0, c.usage.1
+                ),
+            ));
+            continue;
+        }
+        answered.insert(who);
 
         for index in indices {
             let info = DeviceInfo {
@@ -632,6 +684,13 @@ fn detect_blocking(
                 info,
                 per_key,
             )));
+        }
+    }
+    for (pid, interface, serial, label) in silent {
+        if !answered.contains(&(pid, interface, serial)) {
+            warnings.push(format!(
+                "{label} is connected but did not answer – it may be switched off, asleep or not support HID++ lighting"
+            ));
         }
     }
     controllers

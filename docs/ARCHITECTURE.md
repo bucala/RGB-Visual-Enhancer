@@ -115,6 +115,21 @@ unit-tested) from an **I/O module** (hidapi / SMBus / btleplug).
 - The controller connects lazily, reconnects transparently on write, and
   tracks power state so it doesn't resend power frames.
 
+## Game library (`crates/game-library`)
+
+Read-only, and independent of `rgb-core`.
+
+- `scan` finds games through launcher manifests, the registry and user folders,
+  then looks for bundled lighting SDK files.
+- `catalog` lists titles with known lighting. Every effect carries an evidence
+  level (official, press, community) and every title a source URL.
+- The browser demo uses `src/lib/demoGames.json`. After changing the catalogue,
+  re-export it with
+  `cargo test -p game-library export_catalog -- --ignored`.
+
+The games drive those effects through the vendor's software. This app only
+shows them and applies its own per-game profiles.
+
 ## Testing
 
 | Layer | How |

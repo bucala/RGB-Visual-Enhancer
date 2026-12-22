@@ -74,6 +74,9 @@ pub struct DeviceSnapshot {
     /// Per-key colours last applied (keyboards with a layout). Cleared when
     /// a whole-device colour or effect is applied.
     pub keys: BTreeMap<String, Rgb>,
+    /// Colours of individually painted zones, by zone index. Cleared like
+    /// `keys`.
+    pub zone_colors: BTreeMap<u8, Rgb>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -202,6 +205,11 @@ impl DeviceManager {
         let started = Instant::now();
         self.emit(ManagerEvent::ScanStarted);
 
+        // A device that failed (unplugged, slept, re-enumerated) holds a dead
+        // handle. Let go of it, so the detectors can open it afresh.
+        self.remove_where(|d| matches!(d.status, DeviceStatus::Error(_)))
+            .await;
+
         let known: Arc<HashSet<String>> =
             Arc::new(self.inner.devices.read().await.keys().cloned().collect());
         let detect_timeout = self.inner.config.detect_timeout;
@@ -303,6 +311,7 @@ impl DeviceManager {
             speed: 50,
             battery: None,
             keys: BTreeMap::new(),
+            zone_colors: BTreeMap::new(),
         }));
         let (tx, rx) = mpsc::channel(self.inner.config.queue_depth);
         let task = tokio::spawn(run_worker(
@@ -492,6 +501,7 @@ async fn run_worker(
                     bounded(op_timeout, controller.set_color(color.r, color.g, color.b)).await;
                 finish(&snapshot, &events, &result, |s| {
                     s.keys.clear();
+                    s.zone_colors.clear();
                     s.color = Some(color);
                     let keeps_effect = s
                         .effect
@@ -511,6 +521,7 @@ async fn run_worker(
                     if s.info.zones.len() <= 1 {
                         s.color = Some(color);
                     }
+                    s.zone_colors.insert(zone, color);
                 });
                 let _ = reply.send(result);
             }
@@ -522,6 +533,7 @@ async fn run_worker(
                 let result = bounded(op_timeout, controller.set_effect(effect, speed)).await;
                 finish(&snapshot, &events, &result, |s| {
                     s.keys.clear();
+                    s.zone_colors.clear();
                     s.effect = Some(effect);
                     s.speed = speed.min(crate::types::SPEED_MAX);
                 });

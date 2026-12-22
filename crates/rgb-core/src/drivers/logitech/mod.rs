@@ -29,6 +29,17 @@ pub fn is_very_long_report_collection(usage_page: u16, usage: u16) -> bool {
     usage_page == 0xFF43 && usage & 0x00FF == 0x04
 }
 
+/// Which Windows collections to open. Normally only the long-report one, but
+/// some devices (the G560 speakers) have no collection with the usual usage
+/// number on page `0xFF43`; for those, try any that isn't the 64-byte one.
+/// (OpenRGB likewise matches the G560 on "0xFF43, any usage".)
+pub fn usable_collection(usage_page: u16, usage: u16, interface_has_long: bool) -> bool {
+    is_long_report_collection(usage_page, usage)
+        || (!interface_has_long
+            && usage_page == 0xFF43
+            && !is_very_long_report_collection(usage_page, usage))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -41,5 +52,14 @@ mod tests {
         assert!(!is_long_report_collection(0xFF00, 0x0001));
         assert!(!is_long_report_collection(0xFF43, 0x0604));
         assert!(!is_long_report_collection(0x0001, 0x0002));
+    }
+
+    #[test]
+    fn falls_back_to_other_usages_only_without_a_long_collection() {
+        assert!(usable_collection(0xFF43, 0x0602, true));
+        assert!(!usable_collection(0xFF43, 0x0601, true)); // G910 short reports
+        assert!(usable_collection(0xFF43, 0x0301, false)); // unusual usage
+        assert!(!usable_collection(0xFF43, 0x0604, false));
+        assert!(!usable_collection(0xFF00, 0x0001, false));
     }
 }

@@ -21,12 +21,13 @@ export function EffectPanel({ device, onEffect }: { device: Device; onEffect: (e
               key={e.id}
               type="button"
               onClick={() => onEffect(e.id, speed)}
-              className={`rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition ${
-                on ? "border-accent bg-accent/15 text-text" : "border-line bg-bg text-muted hover:border-accent/50 hover:text-text"
+              aria-pressed={on}
+              className={`panel panel-sm px-3.5 py-2.5 text-start font-display text-[13px] font-bold transition ${
+                on ? "panel-on panel-raised text-accent" : "panel-deep text-text/85"
               }`}
             >
               {t(effectKey(e.id))}
-              <span className="mt-0.5 block text-[10px] font-normal text-muted">
+              <span className="mt-0.5 block font-sans text-[11px] font-normal text-muted">
                 {e.uses_color ? t("effect.usesColour") : e.uses_speed ? t("effect.animated") : e.id === 0 ? t("effect.lightsOff") : ""}
               </span>
             </button>

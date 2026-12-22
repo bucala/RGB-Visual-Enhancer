@@ -1,0 +1,741 @@
+[
+  {
+    "id": "battlefield-1",
+    "title": "Battlefield 1",
+    "exes": [
+      "bf1.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "official",
+    "effects": [
+      {
+        "kind": "gas_alarm",
+        "evidence": "press"
+      },
+      {
+        "kind": "gas_mask_key",
+        "evidence": "press"
+      }
+    ],
+    "note": "shared_page",
+    "source": "https://www.pcgamesn.com/logitech/logitech-spotlight-battlefield-1-gear",
+    "template": "fps"
+  },
+  {
+    "id": "mafia-3",
+    "title": "Mafia III",
+    "exes": [
+      "mafia3.exe",
+      "mafia3definitiveedition.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "press",
+    "effects": [
+      {
+        "kind": "police_chase",
+        "evidence": "press"
+      }
+    ],
+    "note": null,
+    "source": "https://www.moddb.com/news/sponsored-bring-your-games-to-life-with-logitech-gear",
+    "template": "fps"
+  },
+  {
+    "id": "battlefield-hardline",
+    "title": "Battlefield Hardline",
+    "exes": [
+      "bfh.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "official",
+    "effects": [
+      {
+        "kind": "team_colour",
+        "evidence": "official"
+      },
+      {
+        "kind": "damage_flash",
+        "evidence": "official"
+      }
+    ],
+    "note": null,
+    "source": "https://www.pcgameshardware.de/Tastaturen-Hardware-255538/News/Logitech-G910-Beleuchtung-Battlefield-Hardline-1155996/",
+    "template": "fps"
+  },
+  {
+    "id": "battlefield-v",
+    "title": "Battlefield V",
+    "exes": [
+      "bfv.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "official",
+    "effects": [],
+    "note": "shared_page",
+    "source": "https://www.logitechg.com/en-in/innovation/by-game-titles.html",
+    "template": "fps"
+  },
+  {
+    "id": "the-division",
+    "title": "Tom Clancy's The Division",
+    "exes": [
+      "thedivision.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "official",
+    "effects": [],
+    "note": "shared_page",
+    "source": "https://www.logitechg.com/en-in/innovation/by-game-titles.html",
+    "template": "fps"
+  },
+  {
+    "id": "the-division-2",
+    "title": "Tom Clancy's The Division 2",
+    "exes": [
+      "thedivision2.exe"
+    ],
+    "tech": [
+      "corsair"
+    ],
+    "evidence": "official",
+    "effects": [],
+    "note": null,
+    "source": "https://www.corsair.com/newsroom/press-release/take-the-fight-to-washington-corsair-partners-with-ubisoft-to-light-up-tom-clancys-the-division-2",
+    "template": "fps"
+  },
+  {
+    "id": "far-cry-5",
+    "title": "Far Cry 5",
+    "exes": [
+      "farcry5.exe"
+    ],
+    "tech": [
+      "corsair"
+    ],
+    "evidence": "official",
+    "effects": [],
+    "note": null,
+    "source": "https://www.corsair.com/newsroom/press-release/take-the-fight-to-washington-corsair-partners-with-ubisoft-to-light-up-tom-clancys-the-division-2",
+    "template": "fps"
+  },
+  {
+    "id": "gta-5",
+    "title": "Grand Theft Auto V",
+    "exes": [
+      "gta5.exe",
+      "gta5_enhanced.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "press",
+    "effects": [
+      {
+        "kind": "police_chase",
+        "evidence": "press"
+      }
+    ],
+    "note": "broken_by_update",
+    "source": "https://gamesradar.com/gta-5s-keyboard-makes-you-even-more-wanted",
+    "template": "fps"
+  },
+  {
+    "id": "civilization-6",
+    "title": "Sid Meier's Civilization VI",
+    "exes": [
+      "civilizationvi.exe",
+      "civilizationvi_dx12.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "press",
+    "effects": [
+      {
+        "kind": "war_state",
+        "evidence": "press"
+      },
+      {
+        "kind": "peace_state",
+        "evidence": "community"
+      }
+    ],
+    "note": "in_game_setting",
+    "source": "https://www.moddb.com/news/sponsored-set-the-world-ablaze-in-civilization-vi-with-the-g810",
+    "template": null
+  },
+  {
+    "id": "final-fantasy-14",
+    "title": "Final Fantasy XIV",
+    "exes": [
+      "ffxiv_dx11.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "official",
+    "effects": [
+      {
+        "kind": "enemy_alert",
+        "evidence": "official"
+      },
+      {
+        "kind": "limit_break",
+        "evidence": "official"
+      },
+      {
+        "kind": "match_found",
+        "evidence": "official"
+      },
+      {
+        "kind": "key_bindings",
+        "evidence": "official"
+      }
+    ],
+    "note": null,
+    "source": "https://logitechg.com/en-gb/innovation/by-game-titles/final-fantasy-rgb-integration.html",
+    "template": "mmo"
+  },
+  {
+    "id": "the-sims-4",
+    "title": "The Sims 4",
+    "exes": [
+      "ts4_x64.exe",
+      "ts4_dx9_x64.exe"
+    ],
+    "tech": [
+      "logitech",
+      "razer"
+    ],
+    "evidence": "official",
+    "effects": [
+      {
+        "kind": "mood",
+        "evidence": "official"
+      },
+      {
+        "kind": "plumbob",
+        "evidence": "official"
+      }
+    ],
+    "note": "in_game_setting",
+    "source": "https://www.logitech.com/blog/2022/03/10/logitechg-the-sims/",
+    "template": null
+  },
+  {
+    "id": "killing-floor-2",
+    "title": "Killing Floor 2",
+    "exes": [
+      "kfgame.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [
+      {
+        "kind": "slow_motion",
+        "evidence": "community"
+      },
+      {
+        "kind": "low_health",
+        "evidence": "community"
+      }
+    ],
+    "note": null,
+    "source": "https://steamcommunity.com/app/232090/discussions/0/2381701715733176207",
+    "template": "fps"
+  },
+  {
+    "id": "terraria",
+    "title": "Terraria",
+    "exes": [
+      "terraria.exe"
+    ],
+    "tech": [
+      "logitech",
+      "razer",
+      "corsair",
+      "steelseries"
+    ],
+    "evidence": "community",
+    "effects": [
+      {
+        "kind": "biome",
+        "evidence": "community"
+      }
+    ],
+    "note": null,
+    "source": "https://terraria.wiki.gg/wiki/RGB",
+    "template": null
+  },
+  {
+    "id": "counter-strike-2",
+    "title": "Counter-Strike 2",
+    "exes": [
+      "cs2.exe",
+      "csgo.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [
+      {
+        "kind": "team_colour",
+        "evidence": "community"
+      },
+      {
+        "kind": "death",
+        "evidence": "community"
+      }
+    ],
+    "note": null,
+    "source": "https://steamcommunity.com/app/730/discussions/0/3881597531961601565",
+    "template": "fps"
+  },
+  {
+    "id": "euro-truck-simulator-2",
+    "title": "Euro Truck Simulator 2",
+    "exes": [
+      "eurotrucks2.exe"
+    ],
+    "tech": [
+      "asus",
+      "razer",
+      "logitech"
+    ],
+    "evidence": "official",
+    "effects": [
+      {
+        "kind": "speeding",
+        "evidence": "official"
+      },
+      {
+        "kind": "key_bindings",
+        "evidence": "official"
+      }
+    ],
+    "note": null,
+    "source": "https://rog.asus.com/articles/gaming/aura-sync-lights-the-way-in-euro-truck-simulator-2",
+    "template": "racing"
+  },
+  {
+    "id": "american-truck-simulator",
+    "title": "American Truck Simulator",
+    "exes": [
+      "amtrucks.exe"
+    ],
+    "tech": [
+      "razer",
+      "logitech"
+    ],
+    "evidence": "official",
+    "effects": [],
+    "note": null,
+    "source": "https://blog.scssoft.com/2019/05/razer.html",
+    "template": "racing"
+  },
+  {
+    "id": "league-of-legends",
+    "title": "League of Legends",
+    "exes": [
+      "league of legends.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [
+      {
+        "kind": "abilities",
+        "evidence": "community"
+      },
+      {
+        "kind": "kills",
+        "evidence": "community"
+      }
+    ],
+    "note": "via_overwolf",
+    "source": "https://www.overwolf.com/app/Overwolf-Logitech_G_Spark",
+    "template": "moba"
+  },
+  {
+    "id": "star-wars-battlefront-2",
+    "title": "Star Wars Battlefront II",
+    "exes": [
+      "starwarsbattlefrontii.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "official",
+    "effects": [],
+    "note": null,
+    "source": "https://www.logitechg.com/en-us/programs/partner-developer-lab",
+    "template": "fps"
+  },
+  {
+    "id": "mass-effect-andromeda",
+    "title": "Mass Effect: Andromeda",
+    "exes": [
+      "masseffectandromeda.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "official",
+    "effects": [],
+    "note": null,
+    "source": "https://www.pcgamesn.com/logitech/logitech-spotlight-mass-effect-andromeda",
+    "template": "fps"
+  },
+  {
+    "id": "the-last-of-us-part-1",
+    "title": "The Last of Us Part I",
+    "exes": [
+      "tlou-i.exe",
+      "tlou-i-l.exe"
+    ],
+    "tech": [
+      "logitech",
+      "razer"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": "in_game_setting",
+    "source": "https://steamcommunity.com/app/1888930/discussions/0/3829792183347011786",
+    "template": "fps"
+  },
+  {
+    "id": "factorio",
+    "title": "Factorio",
+    "exes": [
+      "factorio.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "official",
+    "effects": [],
+    "note": "broken_with_ghub",
+    "source": "https://forums.factorio.com/viewtopic.php?p=693471",
+    "template": null
+  },
+  {
+    "id": "anthem",
+    "title": "Anthem",
+    "exes": [
+      "anthem.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": "fps"
+  },
+  {
+    "id": "assetto-corsa",
+    "title": "Assetto Corsa",
+    "exes": [
+      "assettocorsa.exe",
+      "acs.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": "racing"
+  },
+  {
+    "id": "beat-cop",
+    "title": "Beat Cop",
+    "exes": [],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": null
+  },
+  {
+    "id": "borderlands-3",
+    "title": "Borderlands 3",
+    "exes": [
+      "borderlands3.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": "fps"
+  },
+  {
+    "id": "borderlands-pre-sequel",
+    "title": "Borderlands: The Pre-Sequel",
+    "exes": [
+      "borderlandspresequel.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": "fps"
+  },
+  {
+    "id": "dota-2",
+    "title": "Dota 2",
+    "exes": [
+      "dota2.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": "moba"
+  },
+  {
+    "id": "fortnite",
+    "title": "Fortnite",
+    "exes": [
+      "fortniteclient-win64-shipping.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": "fps"
+  },
+  {
+    "id": "frostpunk",
+    "title": "Frostpunk",
+    "exes": [
+      "frostpunk.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": null
+  },
+  {
+    "id": "injustice-2",
+    "title": "Injustice 2",
+    "exes": [
+      "injustice2.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": null
+  },
+  {
+    "id": "iracing",
+    "title": "iRacing",
+    "exes": [
+      "iracingsim64dx11.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": "racing"
+  },
+  {
+    "id": "journey-to-the-savage-planet",
+    "title": "Journey to the Savage Planet",
+    "exes": [],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": "fps"
+  },
+  {
+    "id": "kerbal-space-program-2",
+    "title": "Kerbal Space Program 2",
+    "exes": [
+      "ksp2_x64.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": null
+  },
+  {
+    "id": "last-epoch",
+    "title": "Last Epoch",
+    "exes": [
+      "last epoch.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": "mmo"
+  },
+  {
+    "id": "metronomicon",
+    "title": "The Metronomicon",
+    "exes": [],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": null
+  },
+  {
+    "id": "mirrors-edge-catalyst",
+    "title": "Mirror's Edge Catalyst",
+    "exes": [
+      "mirrorsedgecatalyst.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": "fps"
+  },
+  {
+    "id": "moonlighter",
+    "title": "Moonlighter",
+    "exes": [
+      "moonlighter.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": null
+  },
+  {
+    "id": "mortal-kombat-11",
+    "title": "Mortal Kombat 11",
+    "exes": [
+      "mk11.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": null
+  },
+  {
+    "id": "starpoint-gemini-warlords",
+    "title": "Starpoint Gemini Warlords",
+    "exes": [],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": null
+  },
+  {
+    "id": "the-swords-of-ditto",
+    "title": "The Swords of Ditto",
+    "exes": [],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": null
+  },
+  {
+    "id": "warhammer-2",
+    "title": "Total War: WARHAMMER II",
+    "exes": [
+      "warhammer2.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": null
+  },
+  {
+    "id": "warhammer-3",
+    "title": "Total War: WARHAMMER III",
+    "exes": [
+      "warhammer3.exe"
+    ],
+    "tech": [
+      "logitech"
+    ],
+    "evidence": "community",
+    "effects": [],
+    "note": null,
+    "source": "https://github.com/xyj-3/lightsync-games",
+    "template": null
+  }
+]

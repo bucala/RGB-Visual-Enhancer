@@ -37,15 +37,15 @@ export function SettingsDialog(props: {
       ref={ref}
       onClose={props.onClose}
       onClick={(e) => e.target === ref.current && props.onClose()}
-      className="m-auto w-[min(520px,calc(100vw-32px))] rounded-2xl border border-line bg-surface p-0 text-text shadow-2xl shadow-black/60 backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(520px,calc(100vw-32px))] panel p-px text-text backdrop:bg-black/75"
     >
       <header className="flex items-center gap-2 border-b border-line px-5 py-4">
-        <h2 className="text-sm font-semibold">{t("settings.title")}</h2>
+        <h2 className="font-display text-lg font-bold">{t("settings.title")}</h2>
         <button
           type="button"
           onClick={props.onClose}
           aria-label={t("settings.close")}
-          className="ml-auto rounded-lg p-1.5 text-muted transition hover:bg-surface-2 hover:text-text"
+          className="ms-auto p-1.5 text-muted transition hover:bg-surface-2 hover:text-text"
         >
           <X size={16} />
         </button>
@@ -56,7 +56,7 @@ export function SettingsDialog(props: {
           <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold text-muted">
             <Languages size={14} /> {t("settings.language")}
           </h3>
-          <label className="mb-2 flex items-center gap-2 rounded-lg border border-line bg-bg px-3 py-1.5">
+          <label className="mb-2 flex items-center gap-2 border border-line bg-bg px-3 py-1.5 focus-within:border-accent">
             <Search size={13} className="text-muted" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("settings.languageSearch")} className="w-full bg-transparent text-sm outline-none" />
           </label>
@@ -70,16 +70,16 @@ export function SettingsDialog(props: {
                   role="radio"
                   aria-checked={on}
                   onClick={() => props.onLanguage(l)}
-                  className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-start text-sm transition ${
-                    on ? "border-accent bg-accent/15" : "border-line bg-bg hover:border-accent/50"
+                  className={`panel panel-sm flex items-center gap-2 px-2.5 py-2 text-start text-sm transition ${
+                    on ? "panel-on panel-raised" : "panel-deep"
                   }`}
                 >
-                  <span className="w-14 shrink-0 rounded-md bg-surface-2 px-1 py-0.5 text-center font-mono text-[10px] font-bold text-muted">{l}</span>
+                  <span className="w-14 shrink-0 bg-surface-2 px-1 py-0.5 text-center font-mono text-[11px] font-bold text-muted">{l}</span>
                   <span className="min-w-0">
                     <span className="block truncate" lang={l}>
                       {LANG_INFO[l].native}
                     </span>
-                    <span className="block truncate text-[10px] text-muted">{LANG_INFO[l].english}</span>
+                    <span className="block truncate text-[11px] text-muted">{LANG_INFO[l].english}</span>
                   </span>
                 </button>
               );
@@ -104,7 +104,7 @@ export function SettingsDialog(props: {
           )}
         </section>
 
-        {props.desktop && <p className="rounded-xl bg-bg px-3 py-2.5 text-[11px] leading-relaxed text-muted">{t("settings.tray")}</p>}
+        {props.desktop && <p className="bg-bg px-3 py-2.5 text-[11px] leading-relaxed text-muted">{t("settings.tray")}</p>}
         {props.logFile && (
           <p className="flex items-start gap-2 text-[11px] text-muted">
             <FileText size={13} className="mt-0.5 shrink-0" />
@@ -124,7 +124,7 @@ export function SettingsDialog(props: {
 
 function Row({ icon, title, hint, control }: { icon: React.ReactNode; title: string; hint: string; control: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-line bg-bg px-3 py-2.5">
+    <div className="flex items-center gap-3 bg-bg px-3 py-2.5">
       <span className="text-muted">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm">{title}</span>

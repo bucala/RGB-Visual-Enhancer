@@ -1,5 +1,5 @@
 import type { Backend } from "./backend";
-import type { ActiveProfile, Device, DeviceType, EffectInfo, Lang, ManagerEvent, Profile, Rgb, ZoneInfo } from "./types";
+import type { ActiveProfile, Device, DeviceType, EffectInfo, GameLighting, GameSource, GamesView, InstalledGame, Lang, LightTech, ManagerEvent, Profile, Rgb, ZoneInfo } from "./types";
 import { EffectIds } from "./types";
 
 const EFFECT_NAMES: Record<number, [string, boolean, boolean]> = {
@@ -51,6 +51,7 @@ function device(
     wireless: transport === "ble",
     layout: null,
     keys: {},
+    zone_colors: {},
   };
 }
 
@@ -84,6 +85,19 @@ function demoDevices(): Device[] {
   ];
 }
 
+/** Installed games shown by the browser demo. */
+const DEMO_GAMES: [title: string, source: GameSource, path: string, exe: string, catalogId: string | null, sdk?: LightTech[]][] = [
+  ["Battlefield™ 1", "ea", "C:\\Program Files\\EA Games\\Battlefield 1", "bf1.exe", "battlefield-1"],
+  ["Mafia III: Definitive Edition", "steam", "D:\\SteamLibrary\\steamapps\\common\\Mafia III", "mafia3definitiveedition.exe", "mafia-3"],
+  ["Counter-Strike 2", "steam", "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive", "cs2.exe", "counter-strike-2"],
+  ["Grand Theft Auto V Legacy", "epic", "D:\\Epic\\GTAV", "GTA5.exe", "gta-5"],
+  ["The Sims™ 4", "ea", "C:\\Program Files\\EA Games\\The Sims 4", "TS4_x64.exe", "the-sims-4"],
+  ["Euro Truck Simulator 2", "steam", "D:\\SteamLibrary\\steamapps\\common\\Euro Truck Simulator 2", "eurotrucks2.exe", "euro-truck-simulator-2"],
+  ["Mortal Kombat 11", "steam", "D:\\SteamLibrary\\steamapps\\common\\Mortal Kombat 11", "MK11.exe", "mortal-kombat-11"],
+  ["Demo Racer", "folder", "D:\\Hry\\Demo Racer", "DemoRacer.exe", null, ["logitech"]],
+  ["Demo Puzzle", "gog", "C:\\GOG Games\\Demo Puzzle", "puzzle.exe", null],
+];
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Browser-only simulator mirroring the Rust manager's event semantics. */
@@ -100,6 +114,36 @@ export function createDemoBackend(): Backend {
   let active: ActiveProfile = { id: null, game: null };
   const profileListeners = new Set<(a: ActiveProfile) => void>();
   const settingsListeners = new Set<(s: { language: Lang }) => void>();
+  const gameListeners = new Set<(scanning: boolean) => void>();
+  let gameFolders: string[] = ["D:\\Hry"];
+  let gamesScanned = false;
+  const catalog = async () => (await import("./demoGames.json")).default as unknown as GameLighting[];
+  const gamesView = async (): Promise<GamesView> => {
+    const known = await catalog();
+    const games: InstalledGame[] = DEMO_GAMES.map(([title, source, path, exe, id, sdk]) => ({
+      id: path,
+      title,
+      source,
+      path,
+      executables: [exe],
+      sdk: sdk ?? [],
+      lighting: known.find((g) => g.id === id) ?? null,
+    }));
+    return {
+      scanned: gamesScanned,
+      games: gamesScanned ? games.filter((g) => g.source !== "folder" || gameFolders.includes("D:\\Hry")) : [],
+      folders: [...gameFolders],
+      unreadable: gameFolders.filter((f) => f !== "D:\\Hry"),
+      duration_ms: 420,
+    };
+  };
+  const scanGames = async () => {
+    gameListeners.forEach((l) => l(true));
+    await sleep(500);
+    gamesScanned = true;
+    gameListeners.forEach((l) => l(false));
+    return gamesView();
+  };
   const emit = (e: ManagerEvent) => listeners.forEach((l) => l(structuredClone(e)));
 
   const update = (id: string, fn: (d: Device) => void) => {
@@ -155,6 +199,7 @@ export function createDemoBackend(): Backend {
       await sleep(8);
       update(id, (d) => {
         d.keys = {};
+        d.zone_colors = {};
         d.color = color;
         const keeps = d.effects.find((e) => e.id === d.effect)?.uses_color ?? false;
         if (!keeps) d.effect = Static;
@@ -164,10 +209,11 @@ export function createDemoBackend(): Backend {
       await Promise.all(ids.map((id) => backend.setColor(id, color)));
       return [];
     },
-    async setZoneColor(id, _zone, color) {
+    async setZoneColor(id, zone, color) {
       await sleep(8);
       update(id, (d) => {
         if (d.zones.length <= 1) d.color = color;
+        d.zone_colors[zone] = color;
       });
     },
     async setEffect(id, effectId, speed) {
@@ -181,6 +227,8 @@ export function createDemoBackend(): Backend {
         throw message;
       }
       update(id, (dev) => {
+        dev.keys = {};
+        dev.zone_colors = {};
         dev.effect = effectId;
         dev.speed = Math.min(speed, 100);
       });
@@ -237,11 +285,16 @@ export function createDemoBackend(): Backend {
       const i = profiles.findIndex((x) => x.id === p.id);
       if (i >= 0) profiles[i] = structuredClone(p);
       else profiles.push(structuredClone(p));
+      if (active.id === p.id) await backend.applyProfile(p.id);
     },
     async deleteProfile(id) {
       const i = profiles.findIndex((x) => x.id === id);
       if (i >= 0) profiles.splice(i, 1);
       if (defaultProfile === id) defaultProfile = null;
+      if (active.id === id) {
+        active = { id: null, game: null };
+        profileListeners.forEach((l) => l(active));
+      }
     },
     async applyProfile(id) {
       const p = profiles.find((x) => x.id === id);
@@ -268,6 +321,36 @@ export function createDemoBackend(): Backend {
     },
     async getDeviceDatabase() {
       return (await import("./demoDatabase.json")).default as never;
+    },
+    async getGames() {
+      if (!gamesScanned) void scanGames();
+      return gamesView();
+    },
+    scanGames,
+    async addGameFolder(path) {
+      const folder = path.trim();
+      if (!/^([a-z]:[\\/]|\/)/i.test(folder)) throw `'${folder}' is not an existing folder`;
+      if (!gameFolders.includes(folder)) gameFolders.push(folder);
+      return scanGames();
+    },
+    async removeGameFolder(path) {
+      gameFolders = gameFolders.filter((f) => f !== path);
+      return scanGames();
+    },
+    async pickGameFolder() {
+      return "D:\\Hry";
+    },
+    getGameCatalog: catalog,
+    async gamesPlaying() {
+      return { games: gamesScanned ? [DEMO_GAMES[2]![2]] : [], ghub: true };
+    },
+    async openGameSource(id) {
+      const game = (await catalog()).find((g) => g.id === id);
+      if (game) window.open(game.source, "_blank", "noopener");
+    },
+    async onGames(cb) {
+      gameListeners.add(cb);
+      return () => gameListeners.delete(cb);
     },
     async setVirtualDevices(on) {
       enabled = on;

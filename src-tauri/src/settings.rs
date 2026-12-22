@@ -1,7 +1,7 @@
 //! Persistent user settings (`settings.json` in the app config directory).
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
 use rgb_core::Rgb;
@@ -86,6 +86,8 @@ pub struct Persisted {
     /// Switch profiles automatically when a listed game starts or exits.
     #[serde(default = "yes")]
     pub auto_switch: bool,
+    /// Extra folders searched for installed games.
+    pub game_folders: Vec<PathBuf>,
 }
 
 impl Default for Persisted {
@@ -95,6 +97,32 @@ impl Default for Persisted {
             profiles: Vec::new(),
             default_profile: None,
             auto_switch: true,
+            game_folders: Vec::new(),
+        }
+    }
+}
+
+impl Persisted {
+    /// Keep every part of a partly unreadable settings file that still makes
+    /// sense, instead of losing all profiles over one bad value.
+    fn salvage(v: &serde_json::Value) -> Self {
+        fn part<T: serde::de::DeserializeOwned>(v: &serde_json::Value, key: &str) -> Option<T> {
+            serde_json::from_value(v.get(key)?.clone()).ok()
+        }
+        fn list<T: serde::de::DeserializeOwned>(v: &serde_json::Value, key: &str) -> Vec<T> {
+            v.get(key)
+                .and_then(|l| l.as_array())
+                .into_iter()
+                .flatten()
+                .filter_map(|i| serde_json::from_value(i.clone()).ok())
+                .collect()
+        }
+        Self {
+            language: part(v, "language").unwrap_or_default(),
+            profiles: list(v, "profiles"),
+            default_profile: part(v, "default_profile").flatten(),
+            auto_switch: part(v, "auto_switch").unwrap_or(true),
+            game_folders: list(v, "game_folders"),
         }
     }
 }
@@ -113,12 +141,23 @@ impl SettingsStore {
         }
     }
 
-    /// Load from `path`, falling back to defaults when missing or invalid.
+    /// Load from `path`, falling back to defaults when missing. A damaged
+    /// file is kept as `settings.damaged.json` and salvaged where possible.
     pub fn load(path: PathBuf) -> Self {
-        let current = std::fs::read_to_string(&path)
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default();
+        let current = match std::fs::read_to_string(&path) {
+            Err(_) => Persisted::default(),
+            Ok(text) => serde_json::from_str(&text).unwrap_or_else(|e| {
+                let copy = path.with_extension("damaged.json");
+                log::warn!(
+                    "settings are damaged ({e}); copy kept at {}",
+                    copy.display()
+                );
+                let _ = std::fs::copy(&path, copy);
+                serde_json::from_str(&text)
+                    .map(|v| Persisted::salvage(&v))
+                    .unwrap_or_default()
+            }),
+        };
         Self {
             path: Some(path),
             current: RwLock::new(current),
@@ -134,21 +173,35 @@ impl SettingsStore {
     }
 
     pub fn update(&self, f: impl FnOnce(&mut Persisted)) -> Result<Persisted, String> {
-        let next = {
-            let mut cur = self.current.write().expect("settings lock");
-            f(&mut cur);
-            cur.clone()
-        };
+        // Saved under the lock, so concurrent updates reach the disk in order.
+        let mut cur = self.current.write().expect("settings lock");
+        let mut next = cur.clone();
+        f(&mut next);
         if let Some(path) = &self.path {
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir)
-                    .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
-            }
-            let json = serde_json::to_string_pretty(&next).expect("settings serialise");
-            std::fs::write(path, json).map_err(|e| format!("cannot save settings: {e}"))?;
+            save(path, &next)?;
         }
+        *cur = next.clone();
         Ok(next)
     }
+}
+
+/// Write to a temporary file and rename it, so a crash or power cut can't
+/// leave a half-written settings file behind.
+fn save(path: &Path, settings: &Persisted) -> Result<(), String> {
+    use std::io::Write;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)
+            .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    }
+    let json = serde_json::to_string_pretty(settings).expect("settings serialise");
+    let tmp = path.with_extension("json.tmp");
+    std::fs::File::create(&tmp)
+        .and_then(|mut f| {
+            f.write_all(json.as_bytes())?;
+            f.sync_all()
+        })
+        .and_then(|()| std::fs::rename(&tmp, path))
+        .map_err(|e| format!("cannot save settings: {e}"))
 }
 
 #[cfg(test)]
@@ -187,7 +240,20 @@ mod tests {
         assert!(old.auto_switch && old.profiles.is_empty());
 
         std::fs::write(&path, "not json").unwrap();
-        assert_eq!(SettingsStore::load(path).language(), Language::sk());
+        assert_eq!(SettingsStore::load(path.clone()).language(), Language::sk());
+        assert!(dir.join("settings.damaged.json").exists());
+
+        // One bad value doesn't cost the user their profiles.
+        std::fs::write(
+            &path,
+            r#"{"language":"xx","profiles":[{"id":"a","name":"A"},{"broken":1}],"default_profile":"a","auto_switch":false}"#,
+        )
+        .unwrap();
+        let salvaged = SettingsStore::load(path).get();
+        assert_eq!(salvaged.language, Language::sk());
+        assert_eq!(salvaged.profiles.len(), 1);
+        assert_eq!(salvaged.default_profile.as_deref(), Some("a"));
+        assert!(!salvaged.auto_switch);
         let _ = std::fs::remove_dir_all(dir);
     }
 

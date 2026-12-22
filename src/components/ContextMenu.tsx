@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent as RKeyboardEvent,
   type MouseEvent as RMouseEvent,
   type ReactNode,
 } from "react";
@@ -119,6 +120,30 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
     };
   }, [menu, close]);
 
+  // Keyboard use: focus moves into the menu and returns when it closes.
+  useEffect(() => {
+    if (!menu || !pos) return;
+    const before = document.activeElement;
+    ref.current?.focus();
+    return () => {
+      if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
+    };
+  }, [menu, pos]);
+
+  const onMenuKey = (e: RKeyboardEvent) => {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (e.key === "Tab") {
+      e.preventDefault();
+      return close();
+    }
+    if (!step && e.key !== "Home" && e.key !== "End") return;
+    e.preventDefault();
+    const items = [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const next = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : at < 0 ? (step === 1 ? 0 : items.length - 1) : at + step!;
+    items[(next + items.length) % items.length]?.focus();
+  };
+
   // Keep the menu inside the viewport.
   useLayoutEffect(() => {
     if (!menu || !ref.current) return;
@@ -142,7 +167,9 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
         <div
           ref={ref}
           role="menu"
-          className="fixed z-50 min-w-52 max-w-80 rounded-xl border border-line bg-surface-2/95 p-1 text-[13px] shadow-2xl shadow-black/60 backdrop-blur"
+          tabIndex={-1}
+          onKeyDown={onMenuKey}
+          className="panel panel-raised fixed! z-50! min-w-52 max-w-80 p-1.5 text-[13px] outline-none"
           style={{ left: pos?.left ?? menu.x, top: pos?.top ?? menu.y, visibility: pos ? "visible" : "hidden" }}
           onContextMenu={(e) => e.preventDefault()}
         >
@@ -150,7 +177,7 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
             switch (item.kind) {
               case "header":
                 return (
-                  <div key={i} className="truncate px-2.5 pt-1.5 pb-1 text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+                  <div key={i} className="truncate px-2.5 pt-1.5 pb-1 font-display text-xs font-bold text-muted">
                     {item.label}
                   </div>
                 );
@@ -166,7 +193,7 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
                         role="menuitem"
                         title={rgbToHex(c).toUpperCase()}
                         onClick={() => run(() => item.onPick(c))}
-                        className="h-5 w-5 rounded-full border border-white/10 transition hover:scale-125 focus-visible:outline-2 focus-visible:outline-accent"
+                        className="h-5 w-5 transition hover:scale-115"
                         style={{ background: rgbCss(c) }}
                       />
                     ))}
@@ -180,7 +207,7 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
                     role="menuitem"
                     disabled={item.disabled}
                     onClick={() => run(item.onSelect)}
-                    className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition disabled:opacity-40 ${
+                    className={`flex w-full items-center gap-2.5 px-2.5 py-1.5 text-start transition focus-visible:-outline-offset-2 disabled:opacity-40 ${
                       item.danger ? "text-rose-300 hover:bg-rose-500/15" : "text-text hover:bg-accent/20"
                     }`}
                   >
@@ -195,7 +222,7 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
         </div>
       )}
       {toast && (
-        <div className="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full border border-line bg-surface-2 px-4 py-2 text-xs text-text shadow-xl">
+        <div role="status" className="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 cut bg-accent px-5 py-2.5 font-display text-xs font-bold text-on-accent">
           {toast}
         </div>
       )}

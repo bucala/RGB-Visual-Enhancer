@@ -1,45 +1,42 @@
-import { Copy, Database, Gamepad2, Layers, Minus, RefreshCw, Settings, Square, X, type LucideIcon } from "lucide-react";
+import { Copy, Database, Gamepad2, Layers, Minus, RefreshCw, Settings, SlidersHorizontal, Square, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useI18n } from "../i18n";
+import { useI18n, type Key } from "../i18n";
 import type { WindowControls } from "../lib/backend";
-import { Toggle } from "./ui";
+import { Button, Toggle } from "./ui";
+
+export type View = "devices" | "games" | "profiles" | "database";
+
+const TABS: [View, Key, LucideIcon][] = [
+  ["devices", "nav.devices", Layers],
+  ["games", "nav.games", Gamepad2],
+  ["profiles", "nav.profiles", SlidersHorizontal],
+  ["database", "nav.database", Database],
+];
 
 /**
  * App header doubling as the window title bar (the window is frameless):
  * empty areas drag the window, double-click maximises, and the window
  * buttons on the right replace the system ones.
  */
-export type View = "devices" | "profiles" | "database";
-
-const TABS: [View, "nav.devices" | "nav.profiles" | "nav.database", LucideIcon][] = [
-  ["devices", "nav.devices", Layers],
-  ["profiles", "nav.profiles", Gamepad2],
-  ["database", "nav.database", Database],
-];
-
 export function Header(props: {
-  view: View;
-  onView: (v: View) => void;
   scanning: boolean;
   onScan: () => void;
   syncAll: boolean;
   onSyncAll: (v: boolean) => void;
-  onSettings: () => void;
   demo: boolean;
   window: WindowControls | null;
 }) {
   const { t } = useI18n();
   return (
-    <header
-      data-tauri-drag-region
-      className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface/60 pl-4 backdrop-blur select-none"
-    >
-      <div data-tauri-drag-region className="flex min-w-0 items-center gap-3">
-        <div className="rgb-ring rgb-spin pointer-events-none h-8 w-8 shrink-0 rounded-xl p-[2px]">
-          <div className="h-full w-full rounded-[10px] bg-bg" />
+    <header data-tauri-drag-region className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface/70 select-none">
+      <div data-tauri-drag-region className="flex min-w-0 items-center">
+        <div className="pointer-events-none flex w-[84px] shrink-0 justify-center">
+          <span className="rgb-ring rgb-spin cut h-8 w-8 p-[3px]">
+            <span className="cut block h-full w-full bg-bg" />
+          </span>
         </div>
         <div className="pointer-events-none min-w-0">
-          <h1 className="truncate text-sm font-bold tracking-wide">RGB Visual Enhancer</h1>
+          <h1 className="truncate font-display text-base leading-tight font-bold">RGB Visual Enhancer</h1>
           <p className="truncate text-[11px] text-muted">
             {t("app.subtitle")}
             {props.demo && ` · ${t("app.demo")}`}
@@ -47,50 +44,68 @@ export function Header(props: {
         </div>
       </div>
 
-      <nav data-tauri-drag-region className="ml-4 flex items-center gap-1 rounded-xl border border-line bg-bg/60 p-1" aria-label="Views">
-        {TABS.map(([id, label, Icon]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => props.onView(id)}
-            aria-current={props.view === id ? "page" : undefined}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-              props.view === id ? "bg-surface-2 text-text shadow" : "text-muted hover:text-text"
-            }`}
-          >
-            <Icon size={13} />
-            <span className="hidden lg:inline">{t(label)}</span>
-          </button>
-        ))}
-      </nav>
-
       {/* Draggable spacer. */}
       <div data-tauri-drag-region className="h-full flex-1" />
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4 pe-3">
         <Toggle label={t("header.sync")} checked={props.syncAll} onChange={props.onSyncAll} />
-        <button
-          type="button"
+        <Button
           onClick={props.onScan}
           disabled={props.scanning}
-          className="flex items-center gap-2 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-white shadow-lg shadow-accent/20 transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+          icon={<RefreshCw size={14} className={props.scanning ? "animate-spin" : ""} />}
         >
-          <RefreshCw size={14} className={props.scanning ? "animate-spin" : ""} />
           <span className="hidden sm:inline">{props.scanning ? t("header.scanning") : t("header.rescan")}</span>
-        </button>
-        <button
-          type="button"
-          onClick={props.onSettings}
-          title={t("header.settings")}
-          aria-label={t("header.settings")}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-muted transition hover:border-accent/60 hover:text-text"
-        >
-          <Settings size={16} />
-        </button>
+        </Button>
       </div>
 
-      {props.window ? <WindowButtons controls={props.window} /> : <div className="w-1" />}
+      {props.window && <WindowButtons controls={props.window} />}
     </header>
+  );
+}
+
+/** Main navigation: a rail on the leading edge, reachable by keyboard. */
+export function NavRail({ view, onView, onSettings, litGames }: {
+  view: View;
+  onView: (v: View) => void;
+  onSettings: () => void;
+  /** Installed games with lighting; shown as a badge. */
+  litGames: number;
+}) {
+  const { t } = useI18n();
+  const item = "relative flex w-full flex-col items-center gap-1.5 px-1 py-3 text-center font-display text-[11px] leading-tight transition";
+  return (
+    <nav className="flex w-[84px] shrink-0 flex-col border-e border-line bg-surface/70 py-2" aria-label="RGB Visual Enhancer">
+      {TABS.map(([id, label, Icon]) => {
+        const on = view === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onView(id)}
+            aria-current={on ? "page" : undefined}
+            className={`${item} ${on ? "text-text" : "text-muted hover:text-text"}`}
+          >
+            {on && (
+              <>
+                <span className="absolute inset-0 bg-linear-to-r from-accent/20 to-transparent rtl:bg-linear-to-l" />
+                <span className="absolute inset-y-2 start-0 w-[3px] bg-accent shadow-[0_0_12px_var(--color-accent)]" />
+              </>
+            )}
+            <span className="relative">
+              <Icon size={22} strokeWidth={1.6} className={on ? "text-accent" : ""} />
+              {id === "games" && litGames > 0 && (
+                <span className="absolute -end-3 -top-1.5 min-w-4 rounded-[3px] bg-accent px-1 text-[10px] leading-4 font-bold text-on-accent">{litGames}</span>
+              )}
+            </span>
+            <span className="relative max-w-full break-words">{t(label)}</span>
+          </button>
+        );
+      })}
+      <button type="button" onClick={onSettings} className={`${item} mt-auto text-muted hover:text-text`}>
+        <Settings size={22} strokeWidth={1.6} />
+        <span className="max-w-full break-words">{t("header.settings")}</span>
+      </button>
+    </nav>
   );
 }
 
@@ -99,16 +114,20 @@ function WindowButtons({ controls }: { controls: WindowControls }) {
   const [maximized, setMaximized] = useState(false);
 
   useEffect(() => {
+    let live = true;
     let off: (() => void) | undefined;
-    const sync = () => controls.isMaximized().then(setMaximized, () => {});
+    const sync = () => controls.isMaximized().then((m) => live && setMaximized(m), () => {});
     sync();
-    controls.onResized(sync).then((u) => (off = u));
-    return () => off?.();
+    controls.onResized(sync).then((u) => (live ? (off = u) : u()));
+    return () => {
+      live = false;
+      off?.();
+    };
   }, [controls]);
 
-  const base = "flex h-14 w-12 items-center justify-center text-muted transition";
+  const base = "flex h-14 w-12 items-center justify-center text-muted transition focus-visible:-outline-offset-2";
   return (
-    <div className="ml-1 flex self-stretch border-l border-line">
+    <div className="flex self-stretch border-s border-line">
       <button type="button" onClick={() => controls.minimize()} title={t("win.minimize")} aria-label={t("win.minimize")} className={`${base} hover:bg-surface-2 hover:text-text`}>
         <Minus size={16} />
       </button>

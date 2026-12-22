@@ -63,6 +63,8 @@ export interface Device {
   layout: string | null;
   /** Per-key colours last applied, by key id (`k:XX`, `g:N`, `logo`). */
   keys: Record<string, Rgb>;
+  /** Colours of individually painted zones, by zone index. */
+  zone_colors: Record<number, Rgb>;
 }
 
 export interface ScanSummary {
@@ -157,4 +159,58 @@ export interface KnownDevice {
   match_key: string;
   support: Support;
   note: string | null;
+}
+
+// --- Games (crates/game-library) ---
+
+export type LightTech = "logitech" | "razer" | "corsair" | "steelseries" | "asus";
+export type Evidence = "official" | "press" | "community";
+export type GameSource = "steam" | "epic" | "gog" | "ubisoft" | "ea" | "xbox" | "installed" | "folder";
+export type GameNote = "shared_page" | "broken_by_update" | "broken_with_ghub" | "via_overwolf" | "in_game_setting";
+export const GAME_EFFECTS = [
+  "police_chase", "gas_alarm", "gas_mask_key", "team_colour", "damage_flash", "low_health", "death",
+  "war_state", "peace_state", "enemy_alert", "limit_break", "match_found", "key_bindings", "mood", "plumbob",
+  "slow_motion", "biome", "speeding", "abilities", "kills",
+] as const;
+export type GameEffectKind = (typeof GAME_EFFECTS)[number];
+
+export interface GameEffect {
+  kind: GameEffectKind;
+  evidence: Evidence;
+}
+
+export interface GameLighting {
+  id: string;
+  title: string;
+  exes: string[];
+  tech: LightTech[];
+  evidence: Evidence;
+  effects: GameEffect[];
+  note: GameNote | null;
+  source: string;
+  template: string | null;
+}
+
+export interface InstalledGame {
+  id: string;
+  title: string;
+  source: GameSource;
+  path: string;
+  executables: string[];
+  /** Lighting SDK libraries found in the game's folder. */
+  sdk: LightTech[];
+  lighting: GameLighting | null;
+}
+
+export interface GamesView {
+  scanned: boolean;
+  games: InstalledGame[];
+  folders: string[];
+  unreadable: string[];
+  duration_ms: number;
+}
+
+export interface Playing {
+  games: string[];
+  ghub: boolean;
 }

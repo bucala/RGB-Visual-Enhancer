@@ -4,6 +4,7 @@ import { useI18n, type Key } from "../i18n";
 import { getBackend } from "../lib/backend";
 import type { Device, KnownDevice, Support } from "../lib/types";
 import { DeviceIcon } from "./DeviceIcon";
+import { FilterChip, PageHeader } from "./ui";
 
 const SUPPORT_TONE: Record<Support, string> = {
   verified: "bg-emerald-400/15 text-emerald-300 border-emerald-400/30",
@@ -55,29 +56,21 @@ export function DatabasePage({ devices }: { devices: Device[] }) {
   }, [db, query, support, vendor, devices]);
 
   const chip = (id: typeof support, label: string) => (
-    <button
-      key={id}
-      type="button"
-      onClick={() => setSupport(id)}
-      className={`rounded-full border px-2.5 py-1 text-[11px] transition ${support === id ? "border-accent bg-accent/15 text-text" : "border-line text-muted hover:text-text"}`}
-    >
+    <FilterChip key={id} on={support === id} onClick={() => setSupport(id)}>
       {label}
-    </button>
+    </FilterChip>
   );
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      <div>
-        <h2 className="text-lg font-semibold">{t("nav.database")}</h2>
-        <p className="text-xs text-muted">{t("db.subtitle", { n: db.length })}</p>
-      </div>
+      <PageHeader title={t("nav.database")} subtitle={t("db.subtitle", { n: db.length })} />
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex min-w-60 flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2">
+        <label className="flex min-w-60 flex-1 items-center gap-2 border border-line bg-surface px-3 py-2 focus-within:border-accent">
           <Search size={14} className="text-muted" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("db.search")} className="w-full bg-transparent text-sm outline-none" />
         </label>
-        <select value={vendor} onChange={(e) => setVendor(e.target.value)} className="rounded-lg border border-line bg-surface px-3 py-2 text-sm" aria-label={t("db.vendor")}>
+        <select value={vendor} onChange={(e) => setVendor(e.target.value)} className="border border-line bg-surface px-3 py-2 text-sm" aria-label={t("db.vendor")}>
           <option value="all">{t("db.vendor")}: {t("db.all")}</option>
           {vendors.map((v) => (
             <option key={v} value={v}>
@@ -92,14 +85,14 @@ export function DatabasePage({ devices }: { devices: Device[] }) {
         {SUPPORTS.map((s) => chip(s, t(`db.support.${s}` as Key)))}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+      <div className="panel p-px">
         <table className="w-full text-start text-[13px]">
-          <thead className="border-b border-line text-[11px] text-muted uppercase">
+          <thead className="border-b border-line font-display text-xs text-muted">
             <tr>
-              <th className="px-4 py-2.5 font-semibold">{t("db.type")}</th>
-              <th className="px-2 py-2.5 font-semibold">{t("db.vendor")}</th>
-              <th className="px-2 py-2.5 font-semibold">{t("prof.name")}</th>
-              <th className="hidden px-2 py-2.5 font-semibold md:table-cell">{t("db.ids")}</th>
+              <th className="px-4 py-2.5 text-start font-semibold">{t("db.type")}</th>
+              <th className="px-2 py-2.5 text-start font-semibold">{t("db.vendor")}</th>
+              <th className="px-2 py-2.5 text-start font-semibold">{t("prof.name")}</th>
+              <th className="hidden text-start px-2 py-2.5 font-semibold md:table-cell">{t("db.ids")}</th>
               <th className="px-4 py-2.5 font-semibold" />
             </tr>
           </thead>
@@ -121,7 +114,7 @@ export function DatabasePage({ devices }: { devices: Device[] }) {
                   </td>
                   <td className="hidden px-2 py-2 font-mono text-[11px] text-muted md:table-cell">{d.ids}</td>
                   <td className="px-4 py-2 text-end">
-                    <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap ${SUPPORT_TONE[d.support]}`}>
+                    <span className={`inline-block rounded-[3px] border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${SUPPORT_TONE[d.support]}`}>
                       {t(`db.support.${d.support}` as Key)}
                     </span>
                   </td>

@@ -19,6 +19,8 @@ export default defineConfig({
   },
   envPrefix: ["VITE_", "TAURI_ENV_*"],
   build: {
+    // The app's CSP only allows fonts from its own files, not data: URLs.
+    assetsInlineLimit: (file) => (file.includes(".woff") ? false : undefined),
     target: process.env.TAURI_ENV_PLATFORM === "windows" ? "chrome105" : "safari15",
     minify: !process.env.TAURI_ENV_DEBUG ? "esbuild" : false,
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
