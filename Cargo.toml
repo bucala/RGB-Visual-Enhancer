@@ -1,9 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["crates/rgb-core", "src-tauri"]
+members = ["crates/rgb-core", "crates/game-library", "src-tauri"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "MIT"
 rust-version = "1.80"

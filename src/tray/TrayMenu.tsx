@@ -4,12 +4,13 @@ import { BatteryBadge } from "../components/Battery";
 import { DeviceIcon } from "../components/DeviceIcon";
 import { Toggle } from "../components/ui";
 import { I18nProvider, useI18n } from "../i18n";
+import { deviceAccent } from "../lib/accent";
 import { errorMessage, getBackend, type Backend } from "../lib/backend";
 import { PRESETS, rgbCss, rgbToHex } from "../lib/color";
 import { connectionLabel, effectKey } from "../lib/deviceText";
 import type { Device, Lang, ManagerEvent, Rgb } from "../lib/types";
 
-/** Margin around the card so its shadow isn't clipped by the window. */
+/** Margin between the card and the window edge. */
 const SHADOW_PAD = 10;
 
 /**
@@ -99,6 +100,11 @@ function TrayMenu({ backend }: { backend: Backend }) {
   }, [backend]);
 
   const list = useMemo(() => Object.values(devices).sort((a, b) => a.name.localeCompare(b.name)), [devices]);
+  // Same rule as the main window: the lighting sets the accent colour.
+  const accent = rgbCss(deviceAccent(list.find((d) => d.color && d.effect !== 0) ?? null));
+  useEffect(() => {
+    document.documentElement.style.setProperty("--color-accent", accent);
+  }, [accent]);
   const act = (p: Promise<unknown>) => p.catch((e) => setError(errorMessage(e)));
   const setColor = (id: string, c: Rgb) => act(backend.setColor(id, c));
   const lightsOff = (d: Device) => act(backend.setEffect(d.id, 0, d.speed));
@@ -107,21 +113,21 @@ function TrayMenu({ backend }: { backend: Backend }) {
     <div style={{ padding: SHADOW_PAD }}>
       <div
         ref={root}
-        className="overflow-hidden rounded-2xl border border-line bg-surface text-text shadow-[0_12px_40px_rgba(0,0,0,.65)]"
+        className="panel p-px text-text"
       >
         <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-          <div className="rgb-ring rgb-spin h-7 w-7 rounded-lg p-[2px]">
-            <div className="h-full w-full rounded-[6px] bg-bg" />
+          <div className="rgb-ring rgb-spin cut h-8 w-8 p-[3px]">
+            <div className="cut h-full w-full bg-bg" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-bold">RGB Visual Enhancer</p>
+            <p className="font-display text-sm font-bold">RGB Visual Enhancer</p>
             <p className="text-[11px] text-muted">{t("app.subtitle")}</p>
           </div>
           <button
             type="button"
             onClick={() => backend.hideTrayMenu()}
             aria-label={t("settings.close")}
-            className="rounded-lg p-1 text-muted transition hover:bg-surface-2 hover:text-text"
+            className="p-1 text-muted transition hover:bg-surface-2 hover:text-text"
           >
             <X size={15} />
           </button>
@@ -136,22 +142,22 @@ function TrayMenu({ backend }: { backend: Backend }) {
             const canColor = d.effects.some((e) => e.uses_color);
             const canOff = d.effects.some((e) => e.id === 0);
             return (
-              <li key={d.id} className={`rounded-xl transition ${open ? "bg-surface-2" : ""}`}>
+              <li key={d.id} className={`transition ${open ? "bg-surface-2" : ""}`}>
                 <button
                   type="button"
                   onClick={() => setExpanded(open ? null : d.id)}
                   aria-expanded={open}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-surface-2"
+                  className="flex w-full items-center gap-2.5 px-2.5 py-2 text-start transition hover:bg-surface-2"
                 >
-                  <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-bg">
+                  <span className="relative flex h-8 w-8 shrink-0 items-center justify-center bg-bg">
                     <DeviceIcon type={d.device_type} size={16} />
                     <span
-                      className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-surface"
-                      style={{ background: lit && d.color ? rgbCss(d.color) : "#3a4150" }}
+                      className="absolute inset-x-0 bottom-0 h-[3px]"
+                      style={{ background: lit && d.color ? rgbCss(d.color) : "#3a4559" }}
                     />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-medium">{d.name}</span>
+                    <span className="block truncate font-display text-[13px] font-bold">{d.name}</span>
                     <span className="block truncate text-[11px] text-muted">
                       {effect}
                       {lit && d.color && canColor && d.effects.find((e) => e.id === d.effect)?.uses_color ? ` · ${rgbToHex(d.color).toUpperCase()}` : ""}
@@ -162,7 +168,7 @@ function TrayMenu({ backend }: { backend: Backend }) {
                       <BatteryBadge battery={d.battery} size={12} />
                     </span>
                   )}
-                  {d.status.state === "error" && <span className="h-2 w-2 rounded-full bg-rose-500" title={d.status.message} />}
+                  {d.status.state === "error" && <span className="h-2 w-2 bg-rose-500" title={d.status.message} />}
                   <ChevronDown size={14} className={`shrink-0 text-muted transition ${open ? "rotate-180" : ""}`} />
                 </button>
                 {open && (
@@ -179,7 +185,7 @@ function TrayMenu({ backend }: { backend: Backend }) {
                             type="button"
                             title={rgbToHex(c).toUpperCase()}
                             onClick={() => setColor(d.id, c)}
-                            className="h-6 w-6 rounded-full border border-white/10 transition hover:scale-115"
+                            className="h-6 w-6 transition hover:scale-110"
                             style={{ background: rgbCss(c) }}
                           />
                         ))}
@@ -188,7 +194,7 @@ function TrayMenu({ backend }: { backend: Backend }) {
                           type="button"
                           onClick={() => lightsOff(d)}
                           title={t("ctx.lightsOff")}
-                          className="ml-auto flex h-6 items-center gap-1 rounded-full border border-line px-2 text-[11px] text-muted transition hover:border-rose-400/60 hover:text-rose-300"
+                          className="ms-auto flex h-6 items-center gap-1 bg-white/6 px-2 text-[11px] text-muted transition hover:text-rose-300"
                         >
                           <Power size={11} />
                           {t("ctx.lightsOff")}
@@ -204,7 +210,7 @@ function TrayMenu({ backend }: { backend: Backend }) {
 
         {list.length > 0 && (
           <div className="border-t border-line px-4 py-3">
-            <p className="mb-2 text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">{t("tray.all")}</p>
+            <p className="mb-2 font-display text-xs font-bold text-muted">{t("tray.all")}</p>
             <div className="flex flex-wrap items-center gap-1.5">
               {PRESETS.map((c) => (
                 <button
@@ -212,7 +218,7 @@ function TrayMenu({ backend }: { backend: Backend }) {
                   type="button"
                   title={rgbToHex(c).toUpperCase()}
                   onClick={() => act(backend.setColorMany(list.map((d) => d.id), c))}
-                  className="h-6 w-6 rounded-full border border-white/10 transition hover:scale-115"
+                  className="h-6 w-6 transition hover:scale-110"
                   style={{ background: rgbCss(c) }}
                 />
               ))}
@@ -220,7 +226,7 @@ function TrayMenu({ backend }: { backend: Backend }) {
                 type="button"
                 onClick={() => list.forEach((d) => d.effects.some((e) => e.id === 0) && lightsOff(d))}
                 title={t("ctx.lightsOff")}
-                className="ml-auto flex h-6 items-center gap-1 rounded-full border border-line px-2 text-[11px] text-muted transition hover:border-rose-400/60 hover:text-rose-300"
+                className="ms-auto flex h-6 items-center gap-1 bg-white/6 px-2 text-[11px] text-muted transition hover:text-rose-300"
               >
                 <Power size={11} />
                 {t("ctx.lightsOff")}
@@ -236,7 +242,7 @@ function TrayMenu({ backend }: { backend: Backend }) {
             <button
               type="button"
               onClick={() => backend.showMainWindow()}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition hover:brightness-110"
+              className="cut flex flex-1 items-center justify-center gap-2 bg-accent px-3 py-2.5 font-display text-xs font-bold text-on-accent transition hover:brightness-110"
             >
               <ExternalLink size={13} />
               {t("tray.open")}
@@ -247,7 +253,7 @@ function TrayMenu({ backend }: { backend: Backend }) {
               disabled={scanning}
               title={t("tray.rescan")}
               aria-label={t("tray.rescan")}
-              className="flex w-9 items-center justify-center rounded-lg border border-line text-muted transition hover:border-accent/60 hover:text-text disabled:opacity-50"
+              className="panel panel-sm panel-deep flex w-10 items-center justify-center text-muted transition hover:text-text disabled:opacity-50"
             >
               <RefreshCw size={14} className={scanning ? "animate-spin" : ""} />
             </button>
@@ -264,7 +270,7 @@ function TrayMenu({ backend }: { backend: Backend }) {
             <button
               type="button"
               onClick={() => backend.quit()}
-              className="rounded-lg px-2 py-1 text-xs text-muted transition hover:bg-rose-500/15 hover:text-rose-300"
+              className="px-2 py-1 text-xs text-muted transition hover:bg-rose-500/15 hover:text-rose-300"
             >
               {t("tray.quit")}
             </button>

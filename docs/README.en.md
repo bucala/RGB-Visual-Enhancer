@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-7c5cff?style=for-the-badge">
+  <img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-7c5cff?style=for-the-badge">
   <img alt="Windows | Linux" src="https://img.shields.io/badge/Windows%20%7C%20Linux-x64%20%C2%B7%20x86-22d3ee?style=for-the-badge&logo=windows11&logoColor=white">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24c8db?style=for-the-badge&logo=tauri&logoColor=white">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-Tokio-f74c00?style=for-the-badge&logo=rust&logoColor=white">
@@ -66,6 +66,16 @@
   </tr>
   <tr>
     <td valign="top">
+      <h3>🕹️ Games with their own lighting</h3>
+      Finds installed games (Steam, Epic, GOG, Ubisoft, EA, Xbox and <b>your own folders</b>) and shows which lighting effects they have, such as police lights in Mafia III or the gas alarm in Battlefield 1. Every effect comes with a source and an animated preview.
+    </td>
+    <td valign="top">
+      <h3>🔥 Gaming look</h3>
+      The interface colour follows the real lighting of the selected device. A drawing of the device glows in its colours and a light bar shows its zones.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
       <h3>📚 Device database</h3>
       171 known Logitech, ASUS, MSI and Bluetooth models with ids and support status. Search, filters and connected devices highlighted.
     </td>
@@ -90,6 +100,10 @@
 
 <p align="center">
   <img src="images/app-en.png" alt="Main window with the device list, colour picker and effects" width="100%">
+</p>
+
+<p align="center">
+  <img src="images/games.png" alt="Detected games and a preview of the Mafia III lighting effect" width="100%">
 </p>
 
 <table>
@@ -225,9 +239,22 @@ Some AMD boards also need the kernel parameter `acpi_enforce_resources=lax`. Blu
 1. Paint the keyboard or pick a game template, then **Save as profile**.
 2. Add games to the profile: type the `.exe` name or pick it from the running programs.
 3. Turn on **Switch automatically for games**. Every 3 seconds the app reads the process list through the Windows API (no helper programs or windows) and applies the profile of the running game.
-4. The starred profile is the **default**: it is used at startup and whenever no game is running.
+4. The starred profile is the **default**: it is used at startup and whenever no game is running. Without one, the lighting from before the game comes back.
 
-> ℹ️ Games that drive the lights themselves through the Logitech LED SDK (e.g. muzzle-flash effects) still need G HUB. This app's game profiles work without it.
+### Which lighting effects a game has
+
+The **Games** page scans Steam, Epic Games, GOG, Ubisoft Connect, EA app and Xbox. Add other locations under **Game folders**. Games found are matched against a catalogue of 42 titles, and their folders are checked for bundled lighting libraries.
+
+| Game | Known effects | Source |
+|---|---|---|
+| Battlefield 1 | green flashing in a gas attack, gas mask key highlighted | [PCGamesN](https://www.pcgamesn.com/logitech/logitech-spotlight-battlefield-1-gear) |
+| Mafia III | red and blue flashing in a police chase | [Mod DB (sponsored)](https://www.moddb.com/news/sponsored-bring-your-games-to-life-with-logitech-gear) |
+| Grand Theft Auto V | police lights while wanted | [GamesRadar](https://gamesradar.com/gta-5s-keyboard-makes-you-even-more-wanted) |
+| Final Fantasy XIV | Limit Break, duty ready and more | [Logitech G](https://logitechg.com/en-gb/innovation/by-game-titles/final-fantasy-rgb-integration.html) |
+
+Each effect is labelled as coming from the vendor, the press or players. Where no reliable description exists, the app says so.
+
+> ℹ️ The game itself drives these effects through the vendor's software (for Logitech that is **G HUB**, which must be running). The app shows them but doesn't replace them. Game profiles work without G HUB; if it is running, it may override the colours.
 
 ## 🧩 How it works
 
@@ -249,17 +276,19 @@ flowchart LR
         A3[[MSI GPU]]
         A4[[Bluetooth]]
     end
+    G[["🕹️ game-library"]]
     W & T -- invoke --> C --> M
     M --> A1 & A2 & A3 & A4
     M -- broadcast --> E -- emit --> W & T
     C <--> S
+    C --> G
     A1 -- HID++ --> H1((USB))
     A2 -- 0xEC reports --> H2((USB))
     A3 -- NvAPI I²C --> H3((GPU))
     A4 -- GATT --> H4((BLE))
 ```
 
-Each device is served by its own task (an actor). Commands for one device run in order, bursts of colour changes collapse into one write, and every hardware call has a timeout, so a stuck device never blocks the others. See [ARCHITECTURE.md](ARCHITECTURE.md).
+Each device is served by its own task (an actor). Commands for one device run in order, bursts of colour changes collapse into one write, and every hardware call has a timeout, so a stuck device never blocks the others. See [ARCHITECTURE.md](ARCHITECTURE.md), and [AUDIT.md](AUDIT.md) for the audit results (in Slovak).
 
 ## 🔧 For developers
 

@@ -6,7 +6,7 @@ import { TEMPLATES } from "../lib/templates";
 import type { Profile, Rgb } from "../lib/types";
 import { useProfiles, newProfileId } from "../hooks/useProfiles";
 import { useContextMenu } from "./ContextMenu";
-import { Toggle } from "./ui";
+import { Button, Chip, PageHeader, Toggle } from "./ui";
 
 export function ProfilesPage({ profiles, onEdit, keyboardKeys }: {
   profiles: ReturnType<typeof useProfiles>;
@@ -23,33 +23,24 @@ export function ProfilesPage({ profiles, onEdit, keyboardKeys }: {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="mr-auto">
-          <h2 className="text-lg font-semibold">{t("nav.profiles")}</h2>
-          <p className="text-xs text-muted">{t("prof.subtitle")}</p>
-        </div>
+      <PageHeader title={t("nav.profiles")} subtitle={t("prof.subtitle")}>
         <Toggle label={t("prof.autoSwitch")} checked={view.auto_switch} onChange={setAutoSwitch} />
-        <button type="button" onClick={() => create()} className="flex items-center gap-2 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-white hover:brightness-110">
-          <Plus size={14} /> {t("prof.new")}
-        </button>
-      </div>
+        <Button kind="solid" onClick={() => create()} icon={<Plus size={14} />}>
+          {t("prof.new")}
+        </Button>
+      </PageHeader>
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[11px] text-muted">{t("kb.templates")}:</span>
         {TEMPLATES.map((tpl) => (
-          <button
-            key={tpl.id}
-            type="button"
-            onClick={() => create({ name: t(tpl.label), keys: tpl.keys(), games: tpl.games })}
-            className="flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[11px] text-muted transition hover:border-accent/50 hover:text-text"
-          >
-            <Gamepad2 size={12} /> {t(tpl.label)}
-          </button>
+          <Button key={tpl.id} className="py-1.5" onClick={() => create({ name: t(tpl.label), keys: tpl.keys(), games: tpl.games })} icon={<Gamepad2 size={12} />}>
+            {t(tpl.label)}
+          </Button>
         ))}
       </div>
 
       {view.profiles.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-muted">{t("prof.empty")}</div>
+        <div className="panel panel-deep p-8 text-center text-sm text-muted">{t("prof.empty")}</div>
       )}
 
       <ul className="grid gap-3 md:grid-cols-2">
@@ -61,7 +52,7 @@ export function ProfilesPage({ profiles, onEdit, keyboardKeys }: {
           return (
             <li
               key={p.id}
-              className={`flex flex-col gap-3 rounded-2xl border bg-surface p-4 transition ${active ? "border-accent/70 shadow-lg shadow-accent/10" : "border-line"}`}
+              className={`panel flex flex-col gap-3 p-4 transition ${active ? "panel-on" : ""}`}
               onContextMenu={(e) =>
                 ctx.open(e, [
                   { kind: "header", label: p.name },
@@ -75,14 +66,12 @@ export function ProfilesPage({ profiles, onEdit, keyboardKeys }: {
             >
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
-                  <h3 dir="auto" className="truncate rtl:text-right font-semibold">{p.name}</h3>
-                  <div className="mt-1 flex flex-wrap gap-1.5 text-[10px]">
+                  <h3 dir="auto" className="truncate rtl:text-right font-display text-lg font-bold">{p.name}</h3>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
                     {active && (
-                      <span className="rounded-full bg-accent/20 px-2 py-0.5 font-semibold text-accent">
-                        {view.active.game ? t("prof.activeGame", { game: view.active.game }) : t("prof.active")}
-                      </span>
+                      <Chip tone="accent">{view.active.game ? t("prof.activeGame", { game: view.active.game }) : t("prof.active")}</Chip>
                     )}
-                    {isDefault && <span className="rounded-full bg-amber-400/15 px-2 py-0.5 font-semibold text-amber-300">{t("prof.default")}</span>}
+                    {isDefault && <Chip tone="warn">{t("prof.default")}</Chip>}
                   </div>
                 </div>
                 <button
@@ -90,7 +79,8 @@ export function ProfilesPage({ profiles, onEdit, keyboardKeys }: {
                   onClick={() => setDefault(isDefault ? null : p.id)}
                   title={t("prof.makeDefault")}
                   aria-label={t("prof.makeDefault")}
-                  className={`rounded-lg p-1.5 transition ${isDefault ? "text-amber-300" : "text-muted hover:text-amber-200"}`}
+                  aria-pressed={isDefault}
+                  className={`p-1.5 transition ${isDefault ? "text-amber-300" : "text-muted hover:text-amber-200"}`}
                 >
                   <Star size={16} fill={isDefault ? "currentColor" : "none"} />
                 </button>
@@ -98,46 +88,45 @@ export function ProfilesPage({ profiles, onEdit, keyboardKeys }: {
 
               <div className="flex flex-wrap gap-1.5">
                 {p.games.map((g) => (
-                  <span key={g} className="flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-0.5 font-mono text-[10px] text-muted">
+                  <span key={g} className="flex items-center gap-1 bg-bg px-2 py-0.5 font-mono text-[11px] text-muted">
                     <Gamepad2 size={10} /> {g}
                   </span>
                 ))}
               </div>
 
               <div className="flex items-center gap-1">
-                {p.color && <span className="mr-1 h-5 w-5 rounded-md border border-white/20" style={{ background: rgbCss(p.color) }} />}
+                {p.color && <span className="me-1 h-5 w-5" style={{ background: rgbCss(p.color) }} />}
                 {unique.map((c, i) => (
-                  <span key={i} className="h-3 w-3 rounded-full" style={{ background: rgbCss(c) }} />
+                  <span key={i} className="h-4 w-3" style={{ background: rgbCss(c) }} />
                 ))}
                 {Object.keys(p.keys).length > 0 && (
-                  <span className="ml-1 text-[11px] text-muted">{t("prof.keysCount", { n: Object.keys(p.keys).length })}</span>
+                  <span className="ms-1 text-[11px] text-muted">{t("prof.keysCount", { n: Object.keys(p.keys).length })}</span>
                 )}
               </div>
 
-              <div className="mt-auto flex gap-2">
-                <button type="button" onClick={() => apply(p.id)} className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:brightness-110">
-                  <Play size={12} /> {t("prof.apply")}
-                </button>
-                <button type="button" onClick={() => onEdit(p)} className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs text-muted hover:border-accent/60 hover:text-text">
-                  <Pencil size={12} /> {t("prof.edit")}
-                </button>
-                <button
-                  type="button"
+              <div className="mt-auto flex flex-wrap gap-2">
+                <Button kind="solid" onClick={() => apply(p.id)} icon={<Play size={12} />}>
+                  {t("prof.apply")}
+                </Button>
+                <Button onClick={() => onEdit(p)} icon={<Pencil size={12} />}>
+                  {t("prof.edit")}
+                </Button>
+                <Button
+                  kind={confirm === p.id ? "danger" : "ghost"}
+                  className="ms-auto"
+                  icon={<Trash2 size={12} />}
                   onClick={() => (confirm === p.id ? (remove(p.id), setConfirm(null)) : setConfirm(p.id))}
                   onBlur={() => setConfirm(null)}
-                  className={`ml-auto flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition ${
-                    confirm === p.id ? "border-rose-400 bg-rose-500/20 text-rose-200" : "border-line text-muted hover:border-rose-400/60 hover:text-rose-300"
-                  }`}
                 >
-                  <Trash2 size={12} /> {confirm === p.id ? t("prof.deleteConfirm", { name: p.name }) : t("prof.delete")}
-                </button>
+                  {confirm === p.id ? t("prof.deleteConfirm", { name: p.name }) : t("prof.delete")}
+                </Button>
               </div>
             </li>
           );
         })}
       </ul>
 
-      <p className="flex gap-2 rounded-xl bg-surface px-4 py-3 text-[11px] leading-relaxed text-muted">
+      <p className="flex gap-2 bg-surface/70 px-4 py-3 text-[11px] leading-relaxed text-muted">
         <Info size={14} className="mt-0.5 shrink-0" /> {t("prof.autoSwitch.hint")} {t("prof.sdkNote")}
       </p>
     </div>

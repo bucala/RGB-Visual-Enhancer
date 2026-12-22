@@ -384,3 +384,39 @@ async fn per_key_colours_merge_and_clear_on_whole_device_colour() {
         .unwrap_err();
     assert!(err.contains("not supported"), "{err}");
 }
+
+#[tokio::test]
+async fn rescan_reopens_failed_devices() {
+    let manager = virtual_manager();
+    manager.scan().await.unwrap();
+    let id = "virtual:g-mouse";
+    manager
+        .set_effect(id, EffectId::RainbowWave as u8, 1)
+        .await
+        .unwrap_err();
+    assert!(matches!(
+        manager.device(id).await.unwrap().status,
+        DeviceStatus::Error(_)
+    ));
+    let summary = manager.scan().await.unwrap();
+    assert_eq!(summary.added, 1, "only the failed device is reopened");
+    assert_eq!(
+        manager.device(id).await.unwrap().status,
+        DeviceStatus::Ready
+    );
+}
+
+#[tokio::test]
+async fn painted_zones_are_remembered_until_the_whole_device_changes() {
+    let manager = virtual_manager();
+    manager.scan().await.unwrap();
+    let id = "virtual:g-mouse";
+    let red = Rgb::new(255, 0, 0);
+    manager.set_zone_color(id, 1, red).await.unwrap();
+    assert_eq!(
+        manager.device(id).await.unwrap().zone_colors.get(&1),
+        Some(&red)
+    );
+    manager.set_color(id, red).await.unwrap();
+    assert!(manager.device(id).await.unwrap().zone_colors.is_empty());
+}

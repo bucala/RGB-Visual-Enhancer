@@ -218,32 +218,48 @@ pub fn get_profiles(
     }
 }
 
-/// Insert or replace (by id) a profile.
+/// Insert or replace (by id) a profile. Editing the active one shows the
+/// change right away.
 #[tauri::command]
-pub fn save_profile(settings: State<'_, SettingsStore>, profile: Profile) -> CmdResult<()> {
+pub async fn save_profile<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    settings: State<'_, SettingsStore>,
+    profile: Profile,
+) -> CmdResult<()> {
     if profile.id.trim().is_empty() || profile.name.trim().is_empty() {
         return Err("profile needs an id and a name".into());
     }
-    settings
-        .update(
-            |s| match s.profiles.iter_mut().find(|p| p.id == profile.id) {
-                Some(existing) => *existing = profile,
-                None => s.profiles.push(profile),
-            },
-        )
-        .map(|_| ())
+    let saved = profile.clone();
+    settings.update(
+        |s| match s.profiles.iter_mut().find(|p| p.id == profile.id) {
+            Some(existing) => *existing = profile,
+            None => s.profiles.push(profile),
+        },
+    )?;
+    let active = profiles::active(&app);
+    if active.id.as_deref() == Some(&saved.id) {
+        profiles::apply_and_announce(&app, &state.manager, &saved, active.game).await;
+    }
+    Ok(())
 }
 
 #[tauri::command]
-pub fn delete_profile(settings: State<'_, SettingsStore>, id: String) -> CmdResult<()> {
-    settings
-        .update(|s| {
-            s.profiles.retain(|p| p.id != id);
-            if s.default_profile.as_deref() == Some(&id) {
-                s.default_profile = None;
-            }
-        })
-        .map(|_| ())
+pub fn delete_profile<R: Runtime>(
+    app: AppHandle<R>,
+    settings: State<'_, SettingsStore>,
+    id: String,
+) -> CmdResult<()> {
+    settings.update(|s| {
+        s.profiles.retain(|p| p.id != id);
+        if s.default_profile.as_deref() == Some(&id) {
+            s.default_profile = None;
+        }
+    })?;
+    if profiles::active(&app).id.as_deref() == Some(&id) {
+        profiles::set_active(&app, ActiveProfile::default());
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -292,4 +308,90 @@ pub async fn running_processes() -> CmdResult<Vec<String>> {
 #[tauri::command]
 pub fn get_device_database() -> &'static [rgb_core::database::KnownDevice] {
     rgb_core::database::DEVICES
+}
+
+/// Installed games, their lighting functions and the folders searched.
+#[tauri::command]
+pub fn get_games(
+    settings: State<'_, SettingsStore>,
+    games: State<'_, crate::games::GamesState>,
+) -> crate::games::GamesView {
+    games.view(settings.get().game_folders)
+}
+
+/// Look for installed games again (blocking work off the UI thread).
+#[tauri::command]
+pub async fn scan_games<R: Runtime>(app: AppHandle<R>) -> CmdResult<crate::games::GamesView> {
+    crate::games::rescan(&app).await
+}
+
+/// Search one more folder for games.
+#[tauri::command]
+pub async fn add_game_folder<R: Runtime>(
+    app: AppHandle<R>,
+    settings: State<'_, SettingsStore>,
+    path: String,
+) -> CmdResult<crate::games::GamesView> {
+    let folder = crate::games::check_folder(&path)?;
+    settings.update(|s| {
+        if !s.game_folders.contains(&folder) {
+            s.game_folders.push(folder);
+        }
+    })?;
+    crate::games::rescan(&app).await
+}
+
+#[tauri::command]
+pub async fn remove_game_folder<R: Runtime>(
+    app: AppHandle<R>,
+    settings: State<'_, SettingsStore>,
+    path: String,
+) -> CmdResult<crate::games::GamesView> {
+    settings.update(|s| s.game_folders.retain(|f| f.as_os_str() != path.as_str()))?;
+    crate::games::rescan(&app).await
+}
+
+/// Native folder picker (in-process); `None` when cancelled.
+#[tauri::command]
+pub async fn pick_game_folder<R: Runtime>(app: AppHandle<R>) -> CmdResult<Option<String>> {
+    use tauri_plugin_dialog::DialogExt as _;
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let mut dialog = app.dialog().file();
+    if let Some(w) = app.get_webview_window("main") {
+        dialog = dialog.set_parent(&w);
+    }
+    dialog.pick_folder(move |p| {
+        let _ = tx.send(p);
+    });
+    Ok(rx
+        .await
+        .ok()
+        .flatten()
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.display().to_string()))
+}
+
+/// Every game known to have an RGB integration (static data).
+#[tauri::command]
+pub fn get_game_catalog() -> &'static [game_library::GameLighting] {
+    game_library::CATALOG
+}
+
+/// Which installed games are running, and whether G HUB is.
+#[tauri::command]
+pub async fn games_playing<R: Runtime>(app: AppHandle<R>) -> CmdResult<crate::games::Playing> {
+    tokio::task::spawn_blocking(move || crate::games::playing(&app))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Open the page that documents a game's lighting in the user's browser.
+/// Takes a catalogue id, so the UI can't open arbitrary addresses.
+#[tauri::command]
+pub fn open_game_source(id: String) -> CmdResult<()> {
+    let game = game_library::CATALOG
+        .iter()
+        .find(|g| g.id == id)
+        .ok_or_else(|| format!("unknown game '{id}'"))?;
+    tauri_plugin_opener::open_url(game.source, None::<&str>).map_err(|e| e.to_string())
 }

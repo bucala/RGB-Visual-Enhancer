@@ -4,18 +4,22 @@ import { ContextMenuProvider, useContextMenu } from "./components/ContextMenu";
 import { DatabasePage } from "./components/DatabasePage";
 import { DeviceList } from "./components/DeviceList";
 import { DevicePanel } from "./components/DevicePanel";
-import { Header, type View } from "./components/Header";
+import { GamesPage } from "./components/GamesPage";
+import { Header, NavRail, type View } from "./components/Header";
 import { ProfileEditor } from "./components/ProfileEditor";
 import { ProfilesPage } from "./components/ProfilesPage";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { ActiveProfileWatcher } from "./components/ActiveProfileWatcher";
 import { ActivityLog, SystemCard } from "./components/SidePanels";
+import { useGames } from "./hooks/useGames";
 import { newProfileId, useProfiles } from "./hooks/useProfiles";
 import { useRgb } from "./hooks/useRgb";
 import { useWindowControls } from "./hooks/useWindowControls";
 import { I18nProvider, useI18n } from "./i18n";
+import { deviceAccent } from "./lib/accent";
 import { getBackend } from "./lib/backend";
-import type { Template } from "./lib/templates";
+import { rgbCss } from "./lib/color";
+import { TEMPLATES, type Template } from "./lib/templates";
 import type { Profile, Rgb } from "./lib/types";
 
 export default function App() {
@@ -35,13 +39,21 @@ function Main({ state, devices, selected, actions }: ReturnType<typeof useRgb>) 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [view, setView] = useState<View>("devices");
   const [editing, setEditing] = useState<Profile | null>(null);
-  const profiles = useProfiles();
+  const profiles = useProfiles(ctx.notify);
+  const games = useGames(view === "games");
+  const litGames = games.view.games.filter((g) => g.lighting || g.sdk.length).length;
   const windowControls = useWindowControls();
   const allIds = devices.map((d) => d.id);
   const desktop = state.backendKind === "tauri";
 
   const keyboard = useMemo(() => devices.find((d) => d.layout), [devices]);
   const keyboardKeys = keyboard ? keyboard.keys : null;
+
+  // The interface takes on the colour of the selected device's lighting.
+  const accent = rgbCss(deviceAccent(selected));
+  useEffect(() => {
+    document.documentElement.style.setProperty("--color-accent", accent);
+  }, [accent]);
 
   // Localized tray tooltip (device count + batteries).
   useEffect(() => {
@@ -60,23 +72,32 @@ function Main({ state, devices, selected, actions }: ReturnType<typeof useRgb>) 
       keys,
     });
 
+  const profileForGame = (name: string, exes: string[], template: string | null) =>
+    setEditing({
+      id: newProfileId(),
+      name,
+      games: exes,
+      color: null,
+      keys: TEMPLATES.find((tpl) => tpl.id === template)?.keys() ?? {},
+    });
+
   return (
-    <div className="flex h-full flex-col">
+    <div className="room flex h-full flex-col">
       <Header
-        view={view}
-        onView={setView}
         scanning={state.scanning}
         onScan={() => actions.scan()}
         syncAll={state.syncAll}
         onSyncAll={actions.setSyncAll}
-        onSettings={() => setSettingsOpen(true)}
         demo={state.backendKind === "demo"}
         window={windowControls}
       />
 
+      <div className="flex min-h-0 flex-1">
+        <NavRail view={view} onView={setView} onSettings={() => setSettingsOpen(true)} litGames={litGames} />
+
       {view === "devices" && (
-        <main className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[270px_1fr] 2xl:grid-cols-[270px_1fr_340px]">
-          <aside className="hidden min-h-0 border-e border-line bg-surface/40 md:flex md:flex-col">
+        <main className="grid min-w-0 min-h-0 flex-1 grid-cols-1 md:grid-cols-[270px_1fr] 2xl:grid-cols-[270px_1fr_340px]">
+          <aside className="hidden min-h-0 border-e border-line bg-surface/50 md:flex md:flex-col">
             <DeviceList
               devices={devices}
               selectedId={state.selectedId}
@@ -90,7 +111,8 @@ function Main({ state, devices, selected, actions }: ReturnType<typeof useRgb>) 
           <section className="min-h-0 overflow-y-auto p-5">
             {/* Compact device switcher for narrow windows. */}
             <select
-              className="mb-4 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm md:hidden"
+              aria-label={t("list.label")}
+              className="mb-4 w-full border border-line bg-surface px-3 py-2 text-sm md:hidden"
               value={state.selectedId ?? ""}
               onChange={(e) => actions.select(e.target.value)}
             >
@@ -135,24 +157,31 @@ function Main({ state, devices, selected, actions }: ReturnType<typeof useRgb>) 
         </main>
       )}
 
+      {view === "games" && (
+        <main className="min-h-0 min-w-0 flex-1">
+          <GamesPage games={games} profiles={profiles.view.profiles} onCreateProfile={profileForGame} onEditProfile={setEditing} />
+        </main>
+      )}
+
       {view === "profiles" && (
-        <main className="min-h-0 flex-1 overflow-y-auto p-6">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-6">
           <ProfilesPage profiles={profiles} onEdit={setEditing} keyboardKeys={keyboardKeys} />
         </main>
       )}
 
       {view === "database" && (
-        <main className="min-h-0 flex-1 overflow-y-auto p-6">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-6">
           <DatabasePage devices={devices} />
         </main>
       )}
+      </div>
 
       <ProfileEditor
         initial={editing}
         currentKeys={keyboardKeys}
         onClose={() => setEditing(null)}
         onSave={async (p) => {
-          await profiles.save(p);
+          if (!(await profiles.save(p))) return;
           setEditing(null);
           ctx.notify(t("prof.saved"));
         }}

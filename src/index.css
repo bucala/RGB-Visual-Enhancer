@@ -1,16 +1,22 @@
 @import "tailwindcss";
+/* Display face, bundled with the app (SIL OFL 1.1); no network access. */
+@import "@fontsource/chakra-petch/500.css";
+@import "@fontsource/chakra-petch/700.css";
 
 @theme {
-  --color-bg: #090b10;
-  --color-surface: #11141b;
-  --color-surface-2: #171b24;
-  --color-line: #232937;
-  --color-muted: #8a93a6;
-  --color-text: #e6e9f0;
-  --color-accent: #7c5cff;
-  --color-accent-2: #22d3ee;
+  --color-bg: #07090d;
+  --color-surface: #0e1219;
+  --color-surface-2: #171d28;
+  --color-line: #263041;
+  --color-muted: #95a1b5;
+  --color-text: #eef2f8;
+  /* Follows the lighting of the selected device (see lib/accent.ts); always
+     light enough for dark text on top and for text on the background. */
+  --color-accent: #2fe0ff;
+  --color-on-accent: #06080c;
   /* Latin first, then per-script system fonts (CJK, Thai, Devanagari, Arabic). */
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Microsoft YaHei UI", "Microsoft JhengHei UI", "Yu Gothic UI", "Meiryo UI", "Malgun Gothic", "Leelawadee UI", "Nirmala UI", "Segoe UI Arabic", "Noto Sans", "Noto Sans CJK SC", "Noto Sans Thai", "Noto Sans Devanagari", "Noto Sans Arabic", sans-serif;
+  --font-display: "Chakra Petch", var(--font-sans);
 }
 
 :root {
@@ -57,9 +63,105 @@ textarea {
   }
 }
 
+/* --- Chassis ------------------------------------------------------------- */
+
+@layer components {
+/* Panel with two cut corners. The frame is the element's own background, the
+   face sits on top of it, so the border follows the cut. */
+.panel {
+  --cut: 14px;
+  --frame: var(--color-line);
+  --face: var(--color-surface);
+  position: relative;
+  isolation: isolate;
+  background: var(--frame);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  background: var(--face);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.panel-sm {
+  --cut: 8px;
+}
+.panel-deep {
+  --face: var(--color-bg);
+}
+.panel-raised {
+  --face: var(--color-surface-2);
+}
+.panel-on {
+  --frame: var(--color-accent);
+}
+button.panel:hover:not(:disabled) {
+  --frame: color-mix(in srgb, var(--color-accent) 60%, var(--color-line));
+}
+/* Clipping would hide an outline, so focus lights the frame instead. */
+.panel:focus-visible {
+  outline: none;
+  --frame: var(--color-text);
+}
+
+.cut {
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.cut:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-text);
+}
+}
+
+/* Light cast into the room by the selected device. */
+.room {
+  background:
+    radial-gradient(60% 45% at 62% 0%, color-mix(in srgb, var(--color-accent) 13%, transparent), transparent 70%),
+    var(--color-bg);
+}
+/* Fine perforation, like a mesh front panel. */
+.mesh {
+  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.05) 1px, transparent 1.5px);
+  background-size: 7px 7px;
+}
+
+/* --- Light animations ------------------------------------------------------ */
+
+@keyframes light-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+@keyframes light-flash {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.08; }
+}
+@keyframes light-hue {
+  to { filter: hue-rotate(360deg); }
+}
+@keyframes light-slide {
+  to { background-position: -200% 0; }
+}
+.light-breathe { animation: light-breathe var(--light-speed, 3s) ease-in-out infinite; }
+.light-flash { animation: light-flash var(--light-speed, 1s) steps(1) infinite; }
+.light-hue { animation: light-hue var(--light-speed, 6s) linear infinite; }
+.light-wave {
+  background-image: linear-gradient(90deg, #ff004c, #ff9f00, #f5ff00, #00ff6a, #00e5ff, #3b5bff, #b000ff, #ff004c);
+  background-size: 200% 100%;
+  animation: light-slide var(--light-speed, 6s) linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rgb-spin {
+  .rgb-spin, .light-breathe, .light-flash, .light-hue, .light-wave, .animate-spin {
     animation: none;
+  }
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 }
 
@@ -79,18 +181,17 @@ html.tray-view #root {
 input[type="range"].slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
-  border-radius: 9999px;
+  height: 4px;
+  border-radius: 0;
   background: var(--color-line);
-  outline: none;
 }
 input[type="range"].slider::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 9999px;
-  background: white;
-  border: 3px solid var(--color-accent);
+  width: 14px;
+  height: 18px;
+  border-radius: 3px;
+  background: var(--color-bg);
+  border: 4px solid var(--color-accent);
   cursor: pointer;
 }
 input[type="range"].slider::-moz-range-thumb {
@@ -98,7 +199,7 @@ input[type="range"].slider::-moz-range-thumb {
   height: 12px;
   border-radius: 9999px;
   background: white;
-  border: 3px solid var(--color-accent);
+  border: 4px solid var(--color-accent);
   cursor: pointer;
 }
 input[type="range"].slider:disabled {
@@ -111,7 +212,7 @@ input[type="range"].slider:disabled {
 }
 ::-webkit-scrollbar-thumb {
   background: var(--color-line);
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 input.no-spin {

@@ -2,9 +2,12 @@ import type {
   ActiveProfile,
   Device,
   DeviceFailure,
+  GameLighting,
+  GamesView,
   KnownDevice,
   Lang,
   ManagerEvent,
+  Playing,
   Profile,
   ProfilesView,
   Rgb,
@@ -57,6 +60,18 @@ export interface Backend {
   runningProcesses(): Promise<string[]>;
   onProfile(cb: (active: ActiveProfile) => void): Promise<() => void>;
   getDeviceDatabase(): Promise<KnownDevice[]>;
+  getGames(): Promise<GamesView>;
+  scanGames(): Promise<GamesView>;
+  addGameFolder(path: string): Promise<GamesView>;
+  removeGameFolder(path: string): Promise<GamesView>;
+  /** Native folder dialog; `null` when cancelled. */
+  pickGameFolder(): Promise<string | null>;
+  getGameCatalog(): Promise<GameLighting[]>;
+  gamesPlaying(): Promise<Playing>;
+  /** Open the page documenting a catalogue game in the default browser. */
+  openGameSource(id: string): Promise<void>;
+  /** A game scan started (`true`) or ended (`false`). */
+  onGames(cb: (scanning: boolean) => void): Promise<() => void>;
   /** Subscribe to backend events. Resolves to an unsubscribe function. */
   onEvent(cb: (e: ManagerEvent) => void): Promise<() => void>;
   /** Called when events may have been dropped and state should be refetched. */
@@ -113,6 +128,15 @@ async function createTauriBackend(): Promise<Backend> {
     runningProcesses: () => invoke("running_processes"),
     onProfile: (cb) => listen<ActiveProfile>("rgb://profile", (e) => cb(e.payload)),
     getDeviceDatabase: () => invoke("get_device_database"),
+    getGames: () => invoke("get_games"),
+    scanGames: () => invoke("scan_games"),
+    addGameFolder: (path) => invoke("add_game_folder", { path }),
+    removeGameFolder: (path) => invoke("remove_game_folder", { path }),
+    pickGameFolder: () => invoke("pick_game_folder"),
+    getGameCatalog: () => invoke("get_game_catalog"),
+    gamesPlaying: () => invoke("games_playing"),
+    openGameSource: (id) => invoke("open_game_source", { id }),
+    onGames: (cb) => listen<boolean>("rgb://games", (e) => cb(e.payload)),
     onEvent: (cb) => listen<ManagerEvent>(EVENT_CHANNEL, (e) => cb(e.payload)),
     onResync: (cb) => listen(RESYNC_CHANNEL, () => cb()),
   };

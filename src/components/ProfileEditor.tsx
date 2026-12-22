@@ -4,6 +4,7 @@ import { useI18n } from "../i18n";
 import { getBackend } from "../lib/backend";
 import { hexToRgb, rgbCss, rgbToHex } from "../lib/color";
 import type { Profile, Rgb } from "../lib/types";
+import { Button } from "./ui";
 
 export function ProfileEditor({ initial, currentKeys, onSave, onClose }: {
   initial: Profile | null;
@@ -42,7 +43,7 @@ export function ProfileEditor({ initial, currentKeys, onSave, onClose }: {
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-auto w-[min(520px,calc(100vw-32px))] rounded-2xl border border-line bg-surface p-0 text-text shadow-2xl shadow-black/60 backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(520px,calc(100vw-32px))] panel p-px text-text backdrop:bg-black/75"
     >
       <form
         onSubmit={(e) => {
@@ -51,8 +52,8 @@ export function ProfileEditor({ initial, currentKeys, onSave, onClose }: {
         }}
       >
         <header className="flex items-center gap-2 border-b border-line px-5 py-4">
-          <h2 className="text-sm font-semibold">{draft.name || t("prof.new")}</h2>
-          <button type="button" onClick={onClose} aria-label={t("prof.cancel")} className="ml-auto rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-text">
+          <h2 className="truncate font-display text-lg font-bold">{draft.name || t("prof.new")}</h2>
+          <button type="button" onClick={onClose} aria-label={t("prof.cancel")} className="ms-auto p-1.5 text-muted hover:bg-surface-2 hover:text-text">
             <X size={16} />
           </button>
         </header>
@@ -65,7 +66,7 @@ export function ProfileEditor({ initial, currentKeys, onSave, onClose }: {
               autoFocus
               value={draft.name}
               onChange={(e) => set({ name: e.target.value })}
-              className="rounded-lg border border-line bg-bg px-3 py-2 outline-none focus:border-accent"
+              className="border border-line bg-bg px-3 py-2 outline-none focus:border-accent"
             />
           </label>
 
@@ -75,9 +76,9 @@ export function ProfileEditor({ initial, currentKeys, onSave, onClose }: {
             </span>
             <div className="flex flex-wrap gap-1.5">
               {draft.games.map((g) => (
-                <span key={g} className="flex items-center gap-1 rounded-full border border-line bg-bg py-0.5 pr-1 pl-2.5 font-mono text-[11px]">
+                <span key={g} className="flex items-center gap-1 bg-surface-2 py-0.5 ps-2.5 pe-1 font-mono text-[11px]">
                   {g}
-                  <button type="button" onClick={() => set({ games: draft.games.filter((x) => x !== g) })} className="rounded-full p-0.5 text-muted hover:text-rose-300" aria-label={t("prof.delete")}>
+                  <button type="button" onClick={() => set({ games: draft.games.filter((x) => x !== g) })} className="p-0.5 text-muted hover:text-rose-300" aria-label={t("prof.delete")}>
                     <X size={11} />
                   </button>
                 </span>
@@ -94,9 +95,9 @@ export function ProfileEditor({ initial, currentKeys, onSave, onClose }: {
                   }
                 }}
                 placeholder={t("prof.gamePlaceholder")}
-                className="flex-1 rounded-lg border border-line bg-bg px-3 py-2 font-mono text-xs outline-none focus:border-accent"
+                className="flex-1 border border-line bg-bg px-3 py-2 font-mono text-xs outline-none focus:border-accent"
               />
-              <button type="button" onClick={() => addGame(game)} className="rounded-lg border border-line px-3 text-xs text-muted hover:border-accent/60 hover:text-text">
+              <button type="button" onClick={() => addGame(game)} className="panel panel-sm panel-deep px-3 font-display text-xs text-muted hover:text-text">
                 {t("prof.addGame")}
               </button>
               <button
@@ -104,16 +105,16 @@ export function ProfileEditor({ initial, currentKeys, onSave, onClose }: {
                 title={t("prof.running")}
                 aria-label={t("prof.running")}
                 onClick={async () => setRunning(await (await getBackend()).runningProcesses())}
-                className="rounded-lg border border-line px-2.5 text-muted hover:border-accent/60 hover:text-text"
+                className="panel panel-sm panel-deep px-2.5 text-muted hover:text-text"
               >
                 <ListPlus size={15} />
               </button>
             </div>
             {running && (
-              <ul className="max-h-36 overflow-y-auto rounded-lg border border-line bg-bg p-1 font-mono text-[11px]">
+              <ul className="max-h-36 overflow-y-auto border border-line bg-bg p-1 font-mono text-[11px]">
                 {running.map((p) => (
                   <li key={p}>
-                    <button type="button" onClick={() => addGame(p)} className="w-full rounded px-2 py-1 text-left hover:bg-accent/20">
+                    <button type="button" onClick={() => addGame(p)} className="w-full px-2 py-1 text-start hover:bg-accent/20">
                       {p}
                     </button>
                   </li>
@@ -146,16 +147,16 @@ export function ProfileEditor({ initial, currentKeys, onSave, onClose }: {
 
           <section className="flex flex-wrap items-center gap-2">
             <Keyboard size={14} className="text-muted" />
-            <span className="mr-auto">
+            <span className="me-auto">
               {t("prof.keys")}: <b>{keyCount || "—"}</b>
             </span>
             {currentKeys && (
-              <button type="button" onClick={() => set({ keys: { ...currentKeys } })} className="rounded-lg border border-line px-2.5 py-1 text-[11px] text-muted hover:border-accent/60 hover:text-text">
+              <button type="button" onClick={() => set({ keys: { ...currentKeys } })} className="panel panel-sm panel-deep px-2.5 py-1 text-[11px] text-muted hover:text-text">
                 {t("prof.useCurrentKeys")}
               </button>
             )}
             {keyCount > 0 && (
-              <button type="button" onClick={() => set({ keys: {} })} className="rounded-lg border border-line px-2.5 py-1 text-[11px] text-muted hover:border-rose-400/60 hover:text-rose-300">
+              <button type="button" onClick={() => set({ keys: {} })} className="panel panel-sm panel-deep px-2.5 py-1 text-[11px] text-muted hover:text-rose-300">
                 {t("prof.clearKeys")}
               </button>
             )}
@@ -163,12 +164,10 @@ export function ProfileEditor({ initial, currentKeys, onSave, onClose }: {
         </div>
 
         <footer className="flex justify-end gap-2 border-t border-line px-5 py-4">
-          <button type="button" onClick={onClose} className="rounded-lg border border-line px-4 py-2 text-xs text-muted hover:text-text">
-            {t("prof.cancel")}
-          </button>
-          <button type="submit" className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:brightness-110">
+          <Button onClick={onClose}>{t("prof.cancel")}</Button>
+          <Button type="submit" kind="solid">
             {t("prof.save")}
-          </button>
+          </Button>
         </footer>
       </form>
     </dialog>

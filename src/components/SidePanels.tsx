@@ -80,7 +80,7 @@ export function ActivityLog({ log, onClear }: { log: LogEntry[]; onClear: () => 
           return (
             <li
               key={e.id}
-              className="flex gap-2 rounded-lg px-1.5 py-1 hover:bg-surface-2"
+              className="flex gap-2 px-1.5 py-1 hover:bg-surface-2"
               onContextMenu={(ev) =>
                 ctx.open(ev, [
                   { kind: "item", label: t("ctx.copy"), icon: <ClipboardCopy size={13} />, onSelect: () => copy(line(e)) },
@@ -97,7 +97,7 @@ export function ActivityLog({ log, onClear }: { log: LogEntry[]; onClear: () => 
             >
               <Icon size={13} className={`mt-0.5 shrink-0 ${cls}`} />
               <div className="min-w-0">
-                <div className="flex gap-2 text-[10px] text-muted">
+                <div className="flex gap-2 text-[11px] text-muted">
                   <span className="font-medium">{sourceText(e, t)}</span>
                   <span>{new Date(e.time).toLocaleTimeString(lang)}</span>
                 </div>

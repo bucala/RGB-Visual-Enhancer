@@ -161,11 +161,16 @@ export function useRgb() {
       const backend = await getBackend();
       if (disposed) return;
       backendRef.current = backend;
-      unsubs.push(await backend.onEvent((event) => dispatch({ type: "event", event })));
-      unsubs.push(
-        await backend.onResync(async () => dispatch({ type: "replace", devices: await backend.listDevices() })),
-      );
-      unsubs.push(await backend.onSettings((s) => dispatch({ type: "settings", settings: s })));
+      // Unsubscribes right away when unmounted while still connecting.
+      const keep = async (sub: Promise<() => void>) => {
+        const off = await sub;
+        if (disposed) off();
+        else unsubs.push(off);
+      };
+      await keep(backend.onEvent((event) => dispatch({ type: "event", event })));
+      await keep(backend.onResync(async () => dispatch({ type: "replace", devices: await backend.listDevices() })));
+      await keep(backend.onSettings((s) => dispatch({ type: "settings", settings: s })));
+      if (disposed) return;
       backend.getAutostart().then((on) => !disposed && dispatch({ type: "autostart", on }), () => {});
       const [devices, settings, scanning] = await Promise.all([
         backend.listDevices(),

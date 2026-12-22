@@ -5,6 +5,7 @@
 //! back to the frontend through the [`EVENT_CHANNEL`] event.
 
 mod commands;
+mod games;
 mod logging;
 mod profiles;
 mod settings;
@@ -70,6 +71,14 @@ pub fn invoke_handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync 
         commands::set_auto_switch,
         commands::running_processes,
         commands::get_device_database,
+        commands::get_games,
+        commands::scan_games,
+        commands::add_game_folder,
+        commands::remove_game_folder,
+        commands::pick_game_folder,
+        commands::get_game_catalog,
+        commands::games_playing,
+        commands::open_game_source,
     ]
 }
 
@@ -109,12 +118,14 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec![tray::MINIMIZED_ARG]),
         ))
+        .plugin(tauri_plugin_dialog::init())
         .manage(AppState {
             manager: manager.clone(),
             virtual_devices,
         })
         .manage(tray::TrayState::default())
         .manage(profiles::ProfileState::default())
+        .manage(games::GamesState::default())
         .on_window_event(|window, event| {
             // With a tray icon, closing or minimising hides to the tray (like
             // G HUB). Without one (e.g. no AppIndicator on Linux) the window
@@ -198,6 +209,8 @@ pub fn run() {
                 Err(e) => log::warn!("system tray unavailable, closing will quit: {e}"),
             }
 
+            profiles::spawn_device_follower(app.handle().clone(), manager.clone());
+            games::spawn_initial_scan(app.handle().clone());
             profiles::spawn_watcher(app.handle().clone(), manager.clone());
 
             // Initial hardware scan, off the UI thread.
@@ -248,6 +261,7 @@ mod ipc_tests {
             .manage(settings::SettingsStore::in_memory())
             .manage(tray::TrayState::default())
             .manage(profiles::ProfileState::default())
+            .manage(games::GamesState::default())
             .plugin(tauri_plugin_autostart::init(
                 tauri_plugin_autostart::MacosLauncher::LaunchAgent,
                 None,
@@ -393,6 +407,42 @@ mod ipc_tests {
             .unwrap()
             .iter()
             .any(|d| d["ids"] == "046D:C332" && d["support"] == "verified"));
+
+        // Games.
+        let dir = std::env::temp_dir().join(format!("rgbve-ipc-games-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("Battlefield 1")).unwrap();
+        std::fs::write(dir.join("Battlefield 1/bf1.exe"), b"x").unwrap();
+        assert_eq!(call(&w, "get_games", json!({})).unwrap()["scanned"], false);
+        assert!(call(&w, "add_game_folder", json!({ "path": "nope" })).is_err());
+        let path = dir.display().to_string();
+        let view = call(&w, "add_game_folder", json!({ "path": path })).unwrap();
+        assert_eq!(view["folders"], json!([path]));
+        let bf1 = view["games"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|g| g["title"] == "Battlefield 1")
+            .unwrap()
+            .clone();
+        assert_eq!(bf1["source"], "folder");
+        assert_eq!(bf1["executables"], json!(["bf1.exe"]));
+        assert_eq!(bf1["lighting"]["tech"], json!(["logitech"]));
+        assert_eq!(bf1["lighting"]["effects"][0]["kind"], "gas_alarm");
+        assert_eq!(call(&w, "scan_games", json!({})).unwrap()["scanned"], true);
+        assert!(call(&w, "games_playing", json!({})).unwrap()["ghub"].is_boolean());
+        let view = call(&w, "remove_game_folder", json!({ "path": path })).unwrap();
+        assert_eq!(view["folders"], json!([]));
+        assert!(
+            call(&w, "get_game_catalog", json!({}))
+                .unwrap()
+                .as_array()
+                .unwrap()
+                .len()
+                > 30
+        );
+        assert!(call(&w, "open_game_source", json!({ "id": "https://x" })).is_err());
+        let _ = std::fs::remove_dir_all(dir);
+
         call(&w, "tray_menu_resize", json!({ "height": 300.0 })).unwrap();
         call(&w, "hide_tray_menu", json!({})).unwrap();
         call(&w, "set_virtual_devices", json!({ "enabled": false })).unwrap();
